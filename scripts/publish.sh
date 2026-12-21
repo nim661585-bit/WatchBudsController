@@ -85,12 +85,17 @@ TAG="v${version_name}"
 echo "==> 发布 ${TAG} (versionCode ${version_code})"
 
 # 上传前检查凭据（避免构建完才发现无法推送）
+# 顺序：GH_TOKEN / GITHUB_TOKEN 环境变量 -> 本机凭据文件 -> gh auth token
+TOKEN_FILE="${WATCHBUDS_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/watchbuds/github_token}"
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+if [ "$NO_UPLOAD" -ne 1 ] && [ -z "$TOKEN" ] && [ -s "$TOKEN_FILE" ]; then
+  TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"
+fi
 if [ "$NO_UPLOAD" -ne 1 ] && [ -z "$TOKEN" ]; then
   TOKEN="$(gh auth token 2>/dev/null || true)"
 fi
 if [ "$NO_UPLOAD" -ne 1 ] && [ -z "$TOKEN" ]; then
-  die "未找到 GitHub 凭据：请设置 GH_TOKEN（或 GITHUB_TOKEN），或先执行 gh auth login。也可加 --no-upload 只生成站点文件。"
+  die "未找到 GitHub 凭据：请设置 GH_TOKEN（或 GITHUB_TOKEN）、写入 ${TOKEN_FILE}，或先执行 gh auth login。也可加 --no-upload 只生成站点文件。"
 fi
 
 # ---------- 构建 ----------
@@ -180,6 +185,25 @@ fi
 
 echo "==> 发布页文件已更新：$SITE_DIR（update.json / index.html / $APK_NAME）"
 
+# 同步 README 中的版本号与下载链接
+if [ -f README.md ]; then
+  python3 - "$version_name" "$version_code" "$APK_NAME" <<'PY'
+import re, sys
+ver, code, apk = sys.argv[1:4]
+p = "README.md"
+s = open(p, encoding="utf-8").read()
+s = re.sub(r"huawei-buds-controller-v[0-9A-Za-z._-]+\.apk", apk, s)
+s = re.sub(r"(当前版本：)[0-9A-Za-z._-]+（versionCode \d+）",
+           lambda m: m.group(1) + ver + "（versionCode " + code + "）", s)
+open(p, "w", encoding="utf-8").write(s)
+PY
+  echo "==> README 版本号与下载链接已同步"
+fi
+
+if [ "$NO_UPLOAD" -eq 1 ] && [ -z "${VERIFY_SITE:-}" ]; then
+  VERIFY_SITE=0
+fi
+
 # 发布页生效校验：默认在使用默认站点目录时开启，也可用 VERIFY_SITE=1/0 强制开关
 if [ -z "${VERIFY_SITE:-}" ]; then
   if [ "$SITE_DIR" = "/workspace/clip-download-site" ]; then VERIFY_SITE=1; else VERIFY_SITE=0; fi
@@ -223,7 +247,7 @@ push_git() {
     push "https://github.com/${REPO}.git" "$@"
 }
 push_git "HEAD:refs/heads/${branch}"
-push_git "refs/tags/${TAG}"
+push_git --force "refs/tags/${TAG}"
 echo "==> 源码与标签已推送：branch=${branch}, tag=${TAG}"
 
 # ---------- GitHub Release ----------

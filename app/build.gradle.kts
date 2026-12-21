@@ -20,8 +20,8 @@ android {
         applicationId = "com.huawei.budscontroller"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "5.1.6"
+        versionCode = 14
+        versionName = "5.1.7"
     }
 
     buildTypes {

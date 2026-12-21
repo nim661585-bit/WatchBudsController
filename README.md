@@ -4,7 +4,7 @@
 
 - 应用名称：手表耳机控制器
 - 包名：`com.huawei.budscontroller`
-- 当前版本：5.1.6（versionCode 13）
+- 当前版本：5.1.7（versionCode 14）
 - 最低系统：Android 8.0（API 26），目标 SDK 35
 - 适配：Wear OS 圆形表盘（OPPO Watch X2 Mini 等 466×466 圆屏设备）
 
@@ -36,7 +36,7 @@
 可直接下载已签名 APK：
 
 - 下载页：<https://ab16d849dd3e1cd50.app.workbuddy.host/?sharecode=BCY63AXKTR>
-- 最新 APK：<https://ab16d849dd3e1cd50.app.workbuddy.host/huawei-buds-controller-v5.1.6.apk?sharecode=BCY63AXKTR>
+- 最新 APK：<https://ab16d849dd3e1cd50.app.workbuddy.host/huawei-buds-controller-v5.1.7.apk?sharecode=BCY63AXKTR>
 
 > 仓库仅包含源码，不包含签名密钥与构建产物。
 
