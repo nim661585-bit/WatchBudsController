@@ -60,8 +60,21 @@ jobs:
         if: steps.meta.outputs.skip != 'true'
         run: |
           set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          CMDLINE="$(find "$SDK/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -1)"
+          if [ -z "$CMDLINE" ]; then
+            echo "未找到预装的 sdkmanager，下载 cmdline-tools"
+            curl -fsSL -o /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            mkdir -p "$SDK/cmdline-tools/latest"
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-unpack
+            cp -r /tmp/cmdline-tools-unpack/cmdline-tools/* "$SDK/cmdline-tools/latest/"
+            CMDLINE="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          export PATH="$(dirname "$CMDLINE"):$SDK/platform-tools:$PATH"
+          echo "sdkmanager: $CMDLINE"
+          sdkmanager --version
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1" | tail -5
 
       - name: Set up Gradle 8.7
         if: steps.meta.outputs.skip != 'true'
