@@ -59,6 +59,27 @@ gradle testDebugUnitTest assembleRelease
 
 生成的未签名 APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，需自行使用 `zipalign` 与 `apksigner` 签名后安装。
 
+## 一键发布（自动上传）
+
+版本更新后，只需提升 `app/build.gradle.kts` 中的 `versionCode` / `versionName`，然后运行：
+
+```bash
+export GH_TOKEN=ghp_xxx        # GitHub 令牌（repo 权限）；或先执行 gh auth login
+scripts/publish.sh -n "本次更新说明"
+```
+
+脚本会依次完成：
+
+1. 运行单元测试并构建 Release APK（Gradle 8.7，默认 `/opt/gradle-8.7/bin/gradle`）
+2. `zipalign` + `apksigner` 签名，并校验 v2/v3 签名和包内版本号
+3. 复制 APK 到下载站目录，更新 `update.json` 与 `index.html`，并在 `/workspace` 生成中文名交付副本
+4. 提交源码、推送分支、打 `v<版本>` 标签
+5. 创建（或复用）GitHub Release，上传 `WatchBudsController-v<版本>.apk` 附件，并校验远端大小与摘要
+
+常用参数：`--skip-build` 复用已有构建产物；`--no-upload` 只生成站点文件不推送；`--force` 允许同版本重发；`--notes-file` 从文件读取更新说明。
+
+可用环境变量覆盖默认路径与地址：`ANDROID_HOME`、`BUILD_TOOLS`、`GRADLE`、`KEYSTORE`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS`、`SITE_DIR`、`DELIVER_DIR`、`UPDATE_HOST`、`SHARECODE`。
+
 ## 项目结构
 
 ```
