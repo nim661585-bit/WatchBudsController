@@ -1,0 +1,39 @@
+package com.huawei.budscontroller.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class UpdateRulesTest {
+    @Test
+    fun versionComparisonUsesIntegerCode() {
+        assertTrue(UpdateRules.isNewer(7, 6))
+        assertFalse(UpdateRules.isNewer(6, 6))
+        assertFalse(UpdateRules.isNewer(5, 6))
+    }
+
+    @Test
+    fun sha256RequiresExactly64HexCharacters() {
+        assertTrue(UpdateRules.isValidSha256("a".repeat(64)))
+        assertTrue(UpdateRules.isValidSha256("A1".repeat(32)))
+        assertFalse(UpdateRules.isValidSha256("a".repeat(63)))
+        assertFalse(UpdateRules.isValidSha256("g".repeat(64)))
+    }
+
+    @Test
+    fun downloadUrlMustUseHttpsAndExpectedHost() {
+        assertTrue(UpdateRules.isTrustedDownloadUrl("https://${UpdateRules.DOWNLOAD_HOST}/app.apk"))
+        assertFalse(UpdateRules.isTrustedDownloadUrl("http://${UpdateRules.DOWNLOAD_HOST}/app.apk"))
+        assertFalse(UpdateRules.isTrustedDownloadUrl("https://example.com/app.apk"))
+        assertFalse(UpdateRules.isTrustedDownloadUrl("not a url"))
+    }
+
+    @Test
+    fun progressIsBoundedAndHandlesUnknownSize() {
+        assertEquals(0, UpdateRules.progressPercent(0, 100))
+        assertEquals(45, UpdateRules.progressPercent(45, 100))
+        assertEquals(100, UpdateRules.progressPercent(120, 100))
+        assertEquals(0, UpdateRules.progressPercent(45, 0))
+    }
+}

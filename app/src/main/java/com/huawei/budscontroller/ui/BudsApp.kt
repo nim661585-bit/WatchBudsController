@@ -1,0 +1,206 @@
+package com.huawei.budscontroller.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import com.huawei.budscontroller.data.BudsRepository
+import com.huawei.budscontroller.data.EarSide
+import com.huawei.budscontroller.data.GestureType
+import com.huawei.budscontroller.data.UpdateRepository
+import com.huawei.budscontroller.ui.components.FastButton
+import com.huawei.budscontroller.ui.screens.AboutScreen
+import com.huawei.budscontroller.ui.screens.EqualizerScreen
+import com.huawei.budscontroller.ui.screens.FindScreen
+import com.huawei.budscontroller.ui.screens.GesturesScreen
+import com.huawei.budscontroller.ui.screens.HomeScreen
+import com.huawei.budscontroller.ui.screens.InfoScreen
+import com.huawei.budscontroller.ui.screens.NoiseScreen
+import com.huawei.budscontroller.ui.screens.ScanScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** 应用主入口：管理页面栈与全局提示，各页面独立收集状态。 */
+@Composable
+fun BudsApp() {
+    val context = LocalContext.current
+    val repo = remember { BudsRepository(context) }
+    val updateRepo = remember { UpdateRepository(context) }
+    val toast by repo.toast.collectAsState()
+    val backStack = remember { mutableStateListOf("home") }
+    val current = backStack.last()
+    var gestureTarget by remember { mutableStateOf<Pair<EarSide, GestureType>?>(null) }
+
+    fun navigate(route: String) {
+        gestureTarget = null
+        if (route != current) backStack.add(route)
+    }
+
+    fun back() {
+        if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    }
+
+    LaunchedEffect(toast) {
+        if (toast != null) {
+            delay(1800)
+            repo.consumeToast()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .hierarchicalFocusGroup(active = true)
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Box(
+            modifier = if (current == "home") Modifier.fillMaxSize()
+            else Modifier.fillMaxSize().padding(top = 48.dp)
+        ) {
+            when (current) {
+                "home" -> HomeRoute(repo) { navigate(it) }
+                "noise" -> NoiseRoute(repo)
+                "equalizer" -> EqualizerRoute(repo)
+                "gestures" -> GesturesRoute(repo, gestureTarget) { gestureTarget = it }
+                "info" -> InfoRoute(repo)
+                "scan" -> ScanRoute(repo) { back() }
+                "find" -> FindRoute(repo)
+                "about" -> AboutRoute(repo, updateRepo)
+                else -> HomeRoute(repo) { navigate(it) }
+            }
+        }
+
+        if (current != "home") {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 6.dp)
+            ) {
+                FastButton(
+                    onClick = { back() },
+                    modifier = Modifier.size(width = 120.dp, height = 40.dp)
+                ) {
+                    Text("‹  返回")
+                }
+            }
+        }
+
+        if (!toast.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 10.dp)
+            ) {
+                Text(
+                    text = toast.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeRoute(repo: BudsRepository, onNavigate: (String) -> Unit) {
+    val state by repo.state.collectAsState()
+    HomeScreen(state = state, onAncSelect = repo::setAncMode, onNavigate = onNavigate)
+}
+
+@Composable
+private fun NoiseRoute(repo: BudsRepository) {
+    val state by repo.state.collectAsState()
+    NoiseScreen(
+        mode = state.ancMode,
+        level = state.ancLevel,
+        supported = state.capabilities.anc,
+        onMode = repo::setAncMode,
+        onLevel = repo::setAncLevel
+    )
+}
+
+@Composable
+private fun EqualizerRoute(repo: BudsRepository) {
+    val state by repo.state.collectAsState()
+    EqualizerScreen(
+        current = state.eqPreset,
+        supported = state.capabilities.supportedEq,
+        onSelect = repo::setEq
+    )
+}
+
+@Composable
+private fun GesturesRoute(
+    repo: BudsRepository,
+    editingTarget: Pair<EarSide, GestureType>?,
+    onEditTarget: (Pair<EarSide, GestureType>?) -> Unit
+) {
+    val state by repo.state.collectAsState()
+    GesturesScreen(state, editingTarget, onEditTarget) { side, type, action ->
+        repo.setGesture(side, type, action)
+    }
+}
+
+@Composable
+private fun InfoRoute(repo: BudsRepository) {
+    val state by repo.state.collectAsState()
+    InfoScreen(state, repo::setDualConnection, repo::setInEarDetection, repo::factoryReset)
+}
+
+@Composable
+private fun ScanRoute(repo: BudsRepository, onBack: () -> Unit) {
+    val devices by repo.scanned.collectAsState()
+    val scanning by repo.scanning.collectAsState()
+    val scope = rememberCoroutineScope()
+    ScanScreen(
+        devices = devices,
+        scanning = scanning,
+        onScan = { scope.launch { repo.startScan() } },
+        onConnect = { device -> scope.launch { repo.connect(device); onBack() } },
+        onDemo = { repo.enableDemo(); onBack() },
+        onClipDemo = { repo.enableClipDemo(); onBack() },
+        onAirPodsDemo = { repo.enableAirPodsDemo(); onBack() }
+    )
+}
+
+@Composable
+private fun FindRoute(repo: BudsRepository) {
+    val state by repo.state.collectAsState()
+    FindScreen(ringing = state.ringing, onToggle = repo::toggleFindBuds)
+}
+
+@Composable
+private fun AboutRoute(repo: BudsRepository, updateRepo: UpdateRepository) {
+    val state by repo.state.collectAsState()
+    val updateState by updateRepo.state.collectAsState()
+    AboutScreen(
+        state = state,
+        updateState = updateState,
+        onCheckUpdate = updateRepo::checkForUpdate,
+        onDownloadUpdate = updateRepo::downloadUpdate,
+        onInstallUpdate = updateRepo::installDownloaded,
+        onCancelUpdate = updateRepo::cancelDownload,
+        onDemo = repo::enableDemo,
+        onClipDemo = repo::enableClipDemo,
+        onAirPodsDemo = repo::enableAirPodsDemo,
+        onDisconnect = repo::disconnect
+    )
+}
