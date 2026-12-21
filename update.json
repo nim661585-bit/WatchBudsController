@@ -1,0 +1,8 @@
+{
+  "versionCode": 14,
+  "versionName": "5.1.7",
+  "downloadUrl": "https://ab16d849dd3e1cd50.app.workbuddy.host/huawei-buds-controller-v5.1.7.apk?sharecode=BCY63AXKTR",
+  "sha256": "3286437659602e5561a6ddd52987401972d53cbd6ceb35fb9b144e6babacfbdd",
+  "size": 1045183,
+  "releaseNotes": "发布流程验证版本：应用功能与 5.1.6 相同，用于验证一键发布脚本（构建、签名、发布页更新与 GitHub Release 上传）。"
+}
