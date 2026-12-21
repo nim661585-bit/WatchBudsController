@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 一键发布脚本：构建 -> 签名 -> 更新下载站 -> 提交推送 GitHub -> 创建 Release 并上传 APK
+# 一键发布脚本：构建 -> 签名 -> 更新发布页 -> 提交推送 GitHub -> 创建 Release 并上传 APK
 #
 # 用法：
 #   scripts/publish.sh -n "本次更新说明"
@@ -133,7 +133,7 @@ echo "==> APK 已签名：$APK_PATH（${size} 字节，sha256 ${sha}）"
 # 交付副本（中文名，方便直接发给用户）
 cp -f "$APK_PATH" "$DELIVER_DIR/手表耳机控制器-${TAG}.apk"
 
-# ---------- 更新下载站 ----------
+# ---------- 更新发布页 ----------
 download_url="https://${UPDATE_HOST}/${APK_NAME}?sharecode=${SHARECODE}"
 
 python3 - "$SITE_DIR/update.json" "$version_code" "$version_name" "$download_url" "$sha" "$size" "$NOTES" <<'PY'
@@ -178,7 +178,28 @@ open(path, "w", encoding="utf-8").write(s)
 PY
 fi
 
-echo "==> 下载站已更新：$SITE_DIR（update.json / index.html / $APK_NAME）"
+echo "==> 发布页文件已更新：$SITE_DIR（update.json / index.html / $APK_NAME）"
+
+# 发布页生效校验：默认在使用默认站点目录时开启，也可用 VERIFY_SITE=1/0 强制开关
+if [ -z "${VERIFY_SITE:-}" ]; then
+  if [ "$SITE_DIR" = "/workspace/clip-download-site" ]; then VERIFY_SITE=1; else VERIFY_SITE=0; fi
+fi
+if [ "$VERIFY_SITE" -eq 1 ]; then
+  live_ok=0
+  for _ in 1 2 3 4 5; do
+    if curl -fsS -m 20 "$download_url" -o "$TMP_DIR/live.apk" 2>/dev/null \
+      && [ "$(sha256sum "$TMP_DIR/live.apk" | awk '{print $1}')" = "$sha" ] \
+      && curl -fsS -m 20 "https://${UPDATE_HOST}/update.json?sharecode=${SHARECODE}" -o "$TMP_DIR/live-update.json" 2>/dev/null \
+      && [ "$(jq -r '.versionCode' "$TMP_DIR/live-update.json" 2>/dev/null)" = "$version_code" ] \
+      && [ "$(jq -r '.sha256' "$TMP_DIR/live-update.json" 2>/dev/null)" = "$sha" ]; then
+      live_ok=1
+      break
+    fi
+    sleep 3
+  done
+  [ "$live_ok" -eq 1 ] || die "发布页线上校验失败：${download_url} 或 update.json 与本次构建不一致，请检查站点目录是否已对外提供。"
+  echo "==> 发布页线上校验通过（update.json 与 APK 摘要一致）"
+fi
 
 if [ "$NO_UPLOAD" -eq 1 ]; then
   echo "==> 已跳过上传（--no-upload）。APK：$APK_PATH"

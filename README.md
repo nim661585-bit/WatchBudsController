@@ -72,9 +72,12 @@ scripts/publish.sh -n "本次更新说明"
 
 1. 运行单元测试并构建 Release APK（Gradle 8.7，默认 `/opt/gradle-8.7/bin/gradle`）
 2. `zipalign` + `apksigner` 签名，并校验 v2/v3 签名和包内版本号
-3. 复制 APK 到下载站目录，更新 `update.json` 与 `index.html`，并在 `/workspace` 生成中文名交付副本
-4. 提交源码、推送分支、打 `v<版本>` 标签
-5. 创建（或复用）GitHub Release，上传 `WatchBudsController-v<版本>.apk` 附件，并校验远端大小与摘要
+3. 更新发布页（`/workspace/clip-download-site`）：写入新 APK，并更新 `update.json` 与 `index.html`；同时在 `/workspace` 生成中文名交付副本
+4. 回读线上发布页的 `update.json` 与新 APK，校验版本号与 SHA-256 一致，确认发布页已生效
+5. 提交源码、推送分支、打 `v<版本>` 标签
+6. 创建（或复用）GitHub Release，上传 `WatchBudsController-v<版本>.apk` 附件，并校验远端大小与摘要
+
+每次版本更新后默认运行该脚本，一次完成构建、发布页更新与 GitHub 上传；`--no-upload` 测试时可用 `VERIFY_SITE=0` 跳过线上回读校验。
 
 常用参数：`--skip-build` 复用已有构建产物；`--no-upload` 只生成站点文件不推送；`--force` 允许同版本重发；`--notes-file` 从文件读取更新说明。
 
