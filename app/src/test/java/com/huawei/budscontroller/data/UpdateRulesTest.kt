@@ -30,6 +30,19 @@ class UpdateRulesTest {
     }
 
     @Test
+    fun manifestUrlPointsToGitHubPagesSite() {
+        assertEquals(
+            "https://${UpdateRules.DOWNLOAD_HOST}${UpdateRules.DOWNLOAD_BASE_PATH}/update.json",
+            UpdateRules.MANIFEST_URL
+        )
+        assertTrue(
+            UpdateRules.isTrustedDownloadUrl(
+                "https://${UpdateRules.DOWNLOAD_HOST}${UpdateRules.DOWNLOAD_BASE_PATH}/huawei-buds-controller-v5.2.0.apk"
+            )
+        )
+    }
+
+    @Test
     fun progressIsBoundedAndHandlesUnknownSize() {
         assertEquals(0, UpdateRules.progressPercent(0, 100))
         assertEquals(45, UpdateRules.progressPercent(45, 100))

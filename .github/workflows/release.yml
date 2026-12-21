@@ -1,0 +1,203 @@
+name: Auto Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'site/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read version and skip already released tag
+        id: meta
+        run: |
+          set -euo pipefail
+          ver=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -1)
+          code=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -1)
+          [ -n "$ver" ] && [ -n "$code" ]
+          tag="v${ver}"
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+          echo "code=${code}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Tag ${tag} 已存在，跳过发布（如为本版重发请删除旧 tag 与 Release 后重跑）。"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.meta.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        if: steps.meta.outputs.skip != 'true'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        if: steps.meta.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
+
+      - name: Set up Gradle 8.7
+        if: steps.meta.outputs.skip != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Run unit tests and build release APK
+        if: steps.meta.outputs.skip != 'true'
+        run: gradle testDebugUnitTest assembleRelease --no-daemon -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease
+
+      - name: Sign APK and verify signature
+        if: steps.meta.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          CODE: ${{ steps.meta.outputs.code }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT="$SDK/build-tools/35.0.0"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          unsigned="app/build/outputs/apk/release/app-release-unsigned.apk"
+          out="$RUNNER_TEMP/huawei-buds-controller-v${VERSION}.apk"
+          "$BT/zipalign" -f -p 4 "$unsigned" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:${KS_PASS}" --key-pass "pass:${KEY_PASS}" --out "$out" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose "$out" > "$RUNNER_TEMP/verify.txt"
+          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/verify.txt"
+          grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' "$RUNNER_TEMP/verify.txt"
+          "$BT/aapt" dump badging "$out" | grep -q "versionCode='${CODE}' versionName='${VERSION}'"
+          echo "APK_PATH=$out" >> "$GITHUB_ENV"
+          echo "APK_NAME=huawei-buds-controller-v${VERSION}.apk" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/release.keystore"
+          echo "APK signed: $out"
+
+      - name: Generate site files (index.html, update.json) and release notes
+        if: steps.meta.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          CODE: ${{ steps.meta.outputs.code }}
+          APK_NAME: huawei-buds-controller-v${{ steps.meta.outputs.version }}.apk
+        run: |
+          set -euo pipefail
+          prev="$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)"
+          if [ -n "$prev" ]; then range="${prev}..HEAD"; else range="HEAD"; fi
+          git log "$range" --pretty=format:'%s' | sed '/^[[:space:]]*$/d' > "$RUNNER_TEMP/commits.txt"
+          python3 - <<'PY'
+          import hashlib, html, json, os, re
+          ver = os.environ['VERSION']
+          code = os.environ['CODE']
+          apk = os.environ['APK_NAME']
+          apk_path = os.environ['APK_PATH']
+          tmp = os.environ['RUNNER_TEMP']
+          items = [l.strip() for l in open(os.path.join(tmp, 'commits.txt'), encoding='utf-8') if l.strip()]
+          if not items:
+              items = ['版本 ' + ver + ' 更新']
+          notes = '；'.join(items) + '。'
+          sha = hashlib.sha256(open(apk_path, 'rb').read()).hexdigest()
+          size = os.path.getsize(apk_path)
+
+          os.makedirs('site-out', exist_ok=True)
+          with open('site-out/update.json', 'w', encoding='utf-8') as f:
+              json.dump({
+                  'versionCode': int(code),
+                  'versionName': ver,
+                  'downloadUrl': 'https://nim661585-bit.github.io/WatchBudsController/' + apk,
+                  'sha256': sha,
+                  'size': size,
+                  'releaseNotes': notes,
+              }, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+
+          s = open('site/index.html', encoding='utf-8').read()
+          s = re.sub(r'huawei-buds-controller-v[0-9A-Za-z._-]+\.apk', apk, s)
+          s = re.sub(r'(<div class="ver">)v[^<·]*', lambda m: m.group(1) + 'v' + ver + ' ', s, count=1)
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + code, s)
+          safe = html.escape(notes)
+          s = re.sub(r'(<div class="hero">\s*<p>).*?(</p>)', lambda m: m.group(1) + safe + m.group(2), s, count=1, flags=re.S)
+          lis = '\n'.join('      <li>' + html.escape(i) + '</li>' for i in items)
+          s = re.sub(r'(<h2>本次新增</h2>\s*)<ul>.*?</ul>',
+                     lambda m: m.group(1) + '<ul>\n' + lis + '\n    </ul>', s, count=1, flags=re.S)
+          open('site-out/index.html', 'w', encoding='utf-8').write(s)
+
+          body = '版本 ' + ver + '（versionCode ' + code + '）\n\n' + '\n'.join('- ' + i for i in items) + '\n'
+          open(os.path.join(tmp, 'release-body.md'), 'w', encoding='utf-8').write(body)
+          print('site generated:', apk, size, sha)
+          PY
+          cp "$APK_PATH" "site-out/$APK_NAME"
+
+      - name: Deploy GitHub Pages
+        if: steps.meta.outputs.skip != 'true'
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site-out
+          publish_branch: gh-pages
+          keep_files: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: Deploy ${{ steps.meta.outputs.tag }}
+
+      - name: Create GitHub Release with APK asset
+        if: steps.meta.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          asset="$RUNNER_TEMP/WatchBudsController-${TAG}.apk"
+          cp "$APK_PATH" "$asset"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$asset" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$asset" --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" --notes-file "$RUNNER_TEMP/release-body.md" --target "$GITHUB_SHA"
+          fi
+          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+
+      - name: Verify pages manifest is live
+        if: steps.meta.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          url="https://nim661585-bit.github.io/WatchBudsController/update.json"
+          for i in $(seq 1 24); do
+            if curl -fsSL -m 20 "$url" | grep -q "\"versionName\": \"${VERSION}\""; then
+              echo "GitHub Pages 已生效：$url"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "GitHub Pages 尚未生效：$url"
+          exit 1

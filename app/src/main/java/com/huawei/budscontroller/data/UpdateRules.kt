@@ -5,7 +5,9 @@ import kotlin.math.roundToInt
 
 /** 更新模块的纯规则，便于独立测试。 */
 object UpdateRules {
-    const val DOWNLOAD_HOST = "ab16d849dd3e1cd50.app.workbuddy.host"
+    const val DOWNLOAD_HOST = "nim661585-bit.github.io"
+    const val DOWNLOAD_BASE_PATH = "/WatchBudsController"
+    const val MANIFEST_URL = "https://" + DOWNLOAD_HOST + DOWNLOAD_BASE_PATH + "/update.json"
 
     fun isNewer(remoteVersionCode: Int, currentVersionCode: Int): Boolean =
         remoteVersionCode > currentVersionCode

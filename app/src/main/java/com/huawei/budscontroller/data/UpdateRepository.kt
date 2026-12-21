@@ -228,7 +228,7 @@ class UpdateRepository(context: Context) {
     }
 
     private fun fetchManifest(): UpdateInfo {
-        val connection = openConnection(MANIFEST_URL)
+        val connection = openConnection(UpdateRules.MANIFEST_URL)
         return try {
             val text = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             val json = JSONObject(text)
@@ -305,10 +305,5 @@ class UpdateRepository(context: Context) {
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    companion object {
-        private const val MANIFEST_URL =
-            "https://${UpdateRules.DOWNLOAD_HOST}/update.json?sharecode=BCY63AXKTR"
     }
 }

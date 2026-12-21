@@ -4,7 +4,7 @@
 
 - 应用名称：手表耳机控制器
 - 包名：`com.huawei.budscontroller`
-- 当前版本：5.1.7（versionCode 14）
+- 当前版本：5.2.0（versionCode 15）
 - 最低系统：Android 8.0（API 26），目标 SDK 35
 - 适配：Wear OS 圆形表盘（OPPO Watch X2 Mini 等 466×466 圆屏设备）
 
@@ -35,8 +35,8 @@
 
 可直接下载已签名 APK：
 
-- 下载页：<https://ab16d849dd3e1cd50.app.workbuddy.host/?sharecode=BCY63AXKTR>
-- 最新 APK：<https://ab16d849dd3e1cd50.app.workbuddy.host/huawei-buds-controller-v5.1.7.apk?sharecode=BCY63AXKTR>
+- 下载页：<https://nim661585-bit.github.io/WatchBudsController/>
+- 最新 APK：<https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.2.0.apk>
 
 > 仓库仅包含源码，不包含签名密钥与构建产物。
 
@@ -59,25 +59,34 @@ gradle testDebugUnitTest assembleRelease
 
 生成的未签名 APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，需自行使用 `zipalign` 与 `apksigner` 签名后安装。
 
-## 一键发布（自动上传）
+## 自动发布（GitHub Actions，永久有效）
 
-版本更新后，只需提升 `app/build.gradle.kts` 中的 `versionCode` / `versionName`，然后运行：
+无需本机、令牌或沙箱环境：只要提升 `app/build.gradle.kts` 中的 `versionCode` / `versionName` 并推送到 `main`，GitHub Actions 就会自动完成发布（工作流：`.github/workflows/release.yml`）：
+
+1. 单元测试、构建 Release APK、`zipalign` + `apksigner` 签名并校验 v2/v3 签名与包内版本号
+2. 根据 `site/index.html` 模板生成本次发布页 `index.html` 与 `update.json`（更新说明取自上次 tag 之后的提交标题）
+3. 部署到 `gh-pages` 分支（GitHub Pages 发布页：<https://nim661585-bit.github.io/WatchBudsController/>）
+4. 创建 GitHub Release（标签 `v<版本>`）并上传 `WatchBudsController-v<版本>.apk`
+5. 回读线上 `update.json` 校验发布页已生效
+
+若该版本的标签已存在则自动跳过，避免重复发布。
+
+仓库需配置以下 Actions Secrets（已配置）：
+
+| Secret | 说明 |
+|---|---|
+| `KEYSTORE_BASE64` | 签名密钥库的 Base64（与历史版本相同，保证应用内更新可覆盖安装） |
+| `KEY_ALIAS` / `KS_PASS` / `KEY_PASS` | 密钥别名与密码 |
+
+`site/` 目录是发布页模板，平时无需改动；应用内更新检查的清单地址为 `https://nim661585-bit.github.io/WatchBudsController/update.json`（定义在 `UpdateRules.kt`）。
+
+### 备用：本地一键发布脚本
+
+`scripts/publish.sh` 保留用于离线或不经 Actions 时手动发布（需要 `GH_TOKEN` 或 `~/.config/watchbuds/github_token`）：
 
 ```bash
-export GH_TOKEN=ghp_xxx        # GitHub 令牌（repo 权限）；或先执行 gh auth login
 scripts/publish.sh -n "本次更新说明"
 ```
-
-脚本会依次完成：
-
-1. 运行单元测试并构建 Release APK（Gradle 8.7，默认 `/opt/gradle-8.7/bin/gradle`）
-2. `zipalign` + `apksigner` 签名，并校验 v2/v3 签名和包内版本号
-3. 更新发布页（`/workspace/clip-download-site`）：写入新 APK，并更新 `update.json` 与 `index.html`；同时在 `/workspace` 生成中文名交付副本
-4. 回读线上发布页的 `update.json` 与新 APK，校验版本号与 SHA-256 一致，确认发布页已生效
-5. 提交源码、推送分支、打 `v<版本>` 标签
-6. 创建（或复用）GitHub Release，上传 `WatchBudsController-v<版本>.apk` 附件，并校验远端大小与摘要
-
-每次版本更新后默认运行该脚本，一次完成构建、发布页更新与 GitHub 上传；`--no-upload` 测试时可用 `VERIFY_SITE=0` 跳过线上回读校验。
 
 常用参数：`--skip-build` 复用已有构建产物；`--no-upload` 只生成站点文件不推送；`--force` 允许同版本重发；`--notes-file` 从文件读取更新说明。
 
@@ -106,6 +115,9 @@ app/src/main/java/com/huawei/budscontroller/
     └── theme/
 app/src/main/cpp/
 └── bluetooth_socket.cpp            # 进程内蓝牙隐藏接口豁免（原生库）
+.github/workflows/release.yml       # 自动发布：测试/构建/签名/发布页/Release
+site/index.html                     # GitHub Pages 发布页模板
+scripts/publish.sh                  # 本地一键发布脚本（备用）
 ```
 
 ## 说明与声明
@@ -113,4 +125,4 @@ app/src/main/cpp/
 - 本项目为个人学习与设备互联用途，与华为、Apple 均无关联。
 - 协议细节来自对公开资料及社区开源项目（OpenBuds / OpenFreebuds / LibrePods）的研究与移植。
 - AirPods 真机控制受 Android 系统蓝牙协议栈限制，详见上文；应用内演示模式不受影响。
-- 更新服务地址写在 `UpdateRepository.kt` 中，如需自建更新服务可替换为你的 HTTPS 地址与清单格式（字段：`versionCode`、`versionName`、`downloadUrl`、`sha256`、`size`、`releaseNotes`）。
+- 更新服务地址写在 `UpdateRules.kt`（`DOWNLOAD_HOST` / `DOWNLOAD_BASE_PATH` / `MANIFEST_URL`）中，清单格式字段：`versionCode`、`versionName`、`downloadUrl`、`sha256`、`size`、`releaseNotes`。
