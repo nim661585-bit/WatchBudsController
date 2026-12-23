@@ -33,7 +33,7 @@ import com.huawei.budscontroller.ui.screens.FindScreen
 import com.huawei.budscontroller.ui.screens.GesturesScreen
 import com.huawei.budscontroller.ui.screens.HomeScreen
 import com.huawei.budscontroller.ui.screens.InfoScreen
-import com.huawei.budscontroller.ui.screens.LanzouWebScreen
+import com.huawei.budscontroller.ui.screens.LanzouShareDialog
 import com.huawei.budscontroller.ui.screens.NoiseScreen
 import com.huawei.budscontroller.ui.screens.ScanScreen
 import kotlinx.coroutines.delay
@@ -49,7 +49,7 @@ fun BudsApp() {
     val backStack = remember { mutableStateListOf("home") }
     val current = backStack.last()
     var gestureTarget by remember { mutableStateOf<Pair<EarSide, GestureType>?>(null) }
-    var lanzouTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var lanzouShare by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     fun navigate(route: String) {
         gestureTarget = null
@@ -86,10 +86,8 @@ fun BudsApp() {
                 "scan" -> ScanRoute(repo) { back() }
                 "find" -> FindRoute(repo)
                 "about" -> AboutRoute(repo, updateRepo) { url, code ->
-                    lanzouTarget = url to code
-                    navigate("lanzou")
+                    lanzouShare = url to code
                 }
-                "lanzou" -> LanzouTargetRoute(lanzouTarget)
                 else -> HomeRoute(repo) { navigate(it) }
             }
         }
@@ -121,6 +119,14 @@ fun BudsApp() {
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+        }
+
+        lanzouShare?.let { (url, code) ->
+            LanzouShareDialog(
+                url = url,
+                extractCode = code,
+                onDismiss = { lanzouShare = null }
+            )
         }
     }
 }
@@ -214,13 +220,4 @@ private fun AboutRoute(
         onDisconnect = repo::disconnect,
         onOpenLanzou = onOpenLanzou
     )
-}
-
-@Composable
-private fun LanzouTargetRoute(target: Pair<String, String>?) {
-    if (target == null) {
-        Text("暂无蓝奏云链接", style = MaterialTheme.typography.labelMedium)
-        return
-    }
-    LanzouWebScreen(url = target.first, extractCode = target.second)
 }
