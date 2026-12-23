@@ -182,7 +182,8 @@ fun AboutScreen(
     onDemo: () -> Unit,
     onClipDemo: () -> Unit,
     onAirPodsDemo: () -> Unit,
-    onDisconnect: () -> Unit
+    onDisconnect: () -> Unit,
+    onOpenLanzou: (String, String) -> Unit
 ) {
     val ap = state.brand == com.huawei.budscontroller.data.Brand.AirPods
     val context = LocalContext.current
@@ -269,23 +270,11 @@ fun AboutScreen(
         if (lanzouUrl.isNotBlank()) {
             item {
                 FastButton(
-                    onClick = {
-                        try {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(lanzouUrl))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        } catch (_: Exception) {
-                            Toast.makeText(context, "无法打开蓝奏云，请复制链接到浏览器", Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onClick = { onOpenLanzou(lanzouUrl, lanzouExtractCode) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
                 ) {
                     Text("蓝奏云备用下载")
                 }
-            }
-            if (lanzouExtractCode.isNotBlank()) {
-                item { InfoRow("蓝奏云提取码", lanzouExtractCode) }
             }
         }
         item {

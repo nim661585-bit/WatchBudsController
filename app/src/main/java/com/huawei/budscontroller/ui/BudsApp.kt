@@ -33,6 +33,7 @@ import com.huawei.budscontroller.ui.screens.FindScreen
 import com.huawei.budscontroller.ui.screens.GesturesScreen
 import com.huawei.budscontroller.ui.screens.HomeScreen
 import com.huawei.budscontroller.ui.screens.InfoScreen
+import com.huawei.budscontroller.ui.screens.LanzouWebScreen
 import com.huawei.budscontroller.ui.screens.NoiseScreen
 import com.huawei.budscontroller.ui.screens.ScanScreen
 import kotlinx.coroutines.delay
@@ -48,6 +49,7 @@ fun BudsApp() {
     val backStack = remember { mutableStateListOf("home") }
     val current = backStack.last()
     var gestureTarget by remember { mutableStateOf<Pair<EarSide, GestureType>?>(null) }
+    var lanzouTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     fun navigate(route: String) {
         gestureTarget = null
@@ -83,7 +85,11 @@ fun BudsApp() {
                 "info" -> InfoRoute(repo)
                 "scan" -> ScanRoute(repo) { back() }
                 "find" -> FindRoute(repo)
-                "about" -> AboutRoute(repo, updateRepo)
+                "about" -> AboutRoute(repo, updateRepo) { url, code ->
+                    lanzouTarget = url to code
+                    navigate("lanzou")
+                }
+                "lanzou" -> LanzouTargetRoute(lanzouTarget)
                 else -> HomeRoute(repo) { navigate(it) }
             }
         }
@@ -188,7 +194,11 @@ private fun FindRoute(repo: BudsRepository) {
 }
 
 @Composable
-private fun AboutRoute(repo: BudsRepository, updateRepo: UpdateRepository) {
+private fun AboutRoute(
+    repo: BudsRepository,
+    updateRepo: UpdateRepository,
+    onOpenLanzou: (String, String) -> Unit
+) {
     val state by repo.state.collectAsState()
     val updateState by updateRepo.state.collectAsState()
     AboutScreen(
@@ -201,6 +211,16 @@ private fun AboutRoute(repo: BudsRepository, updateRepo: UpdateRepository) {
         onDemo = repo::enableDemo,
         onClipDemo = repo::enableClipDemo,
         onAirPodsDemo = repo::enableAirPodsDemo,
-        onDisconnect = repo::disconnect
+        onDisconnect = repo::disconnect,
+        onOpenLanzou = onOpenLanzou
     )
+}
+
+@Composable
+private fun LanzouTargetRoute(target: Pair<String, String>?) {
+    if (target == null) {
+        Text("暂无蓝奏云链接", style = MaterialTheme.typography.labelMedium)
+        return
+    }
+    LanzouWebScreen(url = target.first, extractCode = target.second)
 }
