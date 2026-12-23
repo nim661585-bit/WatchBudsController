@@ -183,7 +183,8 @@ fun AboutScreen(
     onClipDemo: () -> Unit,
     onAirPodsDemo: () -> Unit,
     onDisconnect: () -> Unit,
-    onOpenLanzou: (String, String) -> Unit
+    onOpenLanzou: (String, String) -> Unit,
+    onOpenOfficialSite: () -> Unit
 ) {
     val ap = state.brand == com.huawei.budscontroller.data.Brand.AirPods
     val context = LocalContext.current
@@ -275,6 +276,14 @@ fun AboutScreen(
                 ) {
                     Text("蓝奏云备用下载")
                 }
+            }
+        }
+        item {
+            FastButton(
+                onClick = onOpenOfficialSite,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+            ) {
+                Text("官网")
             }
         }
         item {

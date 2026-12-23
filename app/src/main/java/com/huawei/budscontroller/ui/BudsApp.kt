@@ -26,6 +26,7 @@ import com.huawei.budscontroller.data.BudsRepository
 import com.huawei.budscontroller.data.EarSide
 import com.huawei.budscontroller.data.GestureType
 import com.huawei.budscontroller.data.UpdateRepository
+import com.huawei.budscontroller.data.UpdateRules
 import com.huawei.budscontroller.ui.components.FastButton
 import com.huawei.budscontroller.ui.screens.AboutScreen
 import com.huawei.budscontroller.ui.screens.EqualizerScreen
@@ -33,7 +34,7 @@ import com.huawei.budscontroller.ui.screens.FindScreen
 import com.huawei.budscontroller.ui.screens.GesturesScreen
 import com.huawei.budscontroller.ui.screens.HomeScreen
 import com.huawei.budscontroller.ui.screens.InfoScreen
-import com.huawei.budscontroller.ui.screens.LanzouShareDialog
+import com.huawei.budscontroller.ui.screens.LinkShareDialog
 import com.huawei.budscontroller.ui.screens.NoiseScreen
 import com.huawei.budscontroller.ui.screens.ScanScreen
 import kotlinx.coroutines.delay
@@ -50,6 +51,7 @@ fun BudsApp() {
     val current = backStack.last()
     var gestureTarget by remember { mutableStateOf<Pair<EarSide, GestureType>?>(null) }
     var lanzouShare by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var officialSiteOpen by remember { mutableStateOf(false) }
 
     fun navigate(route: String) {
         gestureTarget = null
@@ -85,9 +87,12 @@ fun BudsApp() {
                 "info" -> InfoRoute(repo)
                 "scan" -> ScanRoute(repo) { back() }
                 "find" -> FindRoute(repo)
-                "about" -> AboutRoute(repo, updateRepo) { url, code ->
-                    lanzouShare = url to code
-                }
+                "about" -> AboutRoute(
+                    repo = repo,
+                    updateRepo = updateRepo,
+                    onOpenLanzou = { url, code -> lanzouShare = url to code },
+                    onOpenOfficialSite = { officialSiteOpen = true }
+                )
                 else -> HomeRoute(repo) { navigate(it) }
             }
         }
@@ -121,9 +126,20 @@ fun BudsApp() {
             }
         }
 
+        if (officialSiteOpen) {
+            LinkShareDialog(
+                title = "官网",
+                url = UpdateRules.OFFICIAL_SITE_URL,
+                confirmText = "打开浏览器复制网址",
+                onDismiss = { officialSiteOpen = false }
+            )
+        }
+
         lanzouShare?.let { (url, code) ->
-            LanzouShareDialog(
+            LinkShareDialog(
+                title = "蓝奏云分享",
                 url = url,
+                confirmText = "前往浏览器复制链接",
                 extractCode = code,
                 onDismiss = { lanzouShare = null }
             )
@@ -203,7 +219,8 @@ private fun FindRoute(repo: BudsRepository) {
 private fun AboutRoute(
     repo: BudsRepository,
     updateRepo: UpdateRepository,
-    onOpenLanzou: (String, String) -> Unit
+    onOpenLanzou: (String, String) -> Unit,
+    onOpenOfficialSite: () -> Unit
 ) {
     val state by repo.state.collectAsState()
     val updateState by updateRepo.state.collectAsState()
@@ -218,6 +235,7 @@ private fun AboutRoute(
         onClipDemo = repo::enableClipDemo,
         onAirPodsDemo = repo::enableAirPodsDemo,
         onDisconnect = repo::disconnect,
-        onOpenLanzou = onOpenLanzou
+        onOpenLanzou = onOpenLanzou,
+        onOpenOfficialSite = onOpenOfficialSite
     )
 }

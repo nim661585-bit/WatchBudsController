@@ -54,6 +54,14 @@ class UpdateRulesTest {
     }
 
     @Test
+    fun officialSiteUrlPointsToGitHubPagesSite() {
+        assertEquals(
+            "https://${UpdateRules.DOWNLOAD_HOST}${UpdateRules.DOWNLOAD_BASE_PATH}/",
+            UpdateRules.OFFICIAL_SITE_URL
+        )
+    }
+
+    @Test
     fun progressIsBoundedAndHandlesUnknownSize() {
         assertEquals(0, UpdateRules.progressPercent(0, 100))
         assertEquals(45, UpdateRules.progressPercent(45, 100))

@@ -8,6 +8,7 @@ object UpdateRules {
     const val DOWNLOAD_HOST = "nim661585-bit.github.io"
     const val DOWNLOAD_BASE_PATH = "/WatchBudsController"
     const val MANIFEST_URL = "https://" + DOWNLOAD_HOST + DOWNLOAD_BASE_PATH + "/update.json"
+    const val OFFICIAL_SITE_URL = "https://" + DOWNLOAD_HOST + DOWNLOAD_BASE_PATH + "/"
 
     fun isNewer(remoteVersionCode: Int, currentVersionCode: Int): Boolean =
         remoteVersionCode > currentVersionCode
