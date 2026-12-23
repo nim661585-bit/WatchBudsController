@@ -107,7 +107,8 @@ fun LinkShareDialog(
     title: String,
     url: String,
     onDismiss: () -> Unit,
-    extractCode: String = ""
+    extractCode: String = "",
+    copyLabel: String = "复制网址"
 ) {
     val context = LocalContext.current
     val noOpInteraction = remember { MutableInteractionSource() }
@@ -232,7 +233,7 @@ fun LinkShareDialog(
                     onClick = { openInBrowser() }
                 )
                 LinkDialogButton(
-                    text = "复制网址",
+                    text = copyLabel,
                     widthDp = metrics.halfButtonWidth,
                     heightDp = buttonHeight,
                     fontSizeDp = metrics.halfButtonFont,

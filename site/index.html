@@ -36,12 +36,12 @@
   .btn.secondary:hover{box-shadow:0 12px 30px rgba(32,180,134,.42)}
   .backup-code{text-align:center;color:var(--sub);font-size:12px;margin-top:8px}
   .meta{display:flex;gap:14px;justify-content:center;color:var(--sub);font-size:12px;margin-top:14px;flex-wrap:wrap}
-  .stats{display:flex;gap:10px;margin-top:16px}
-  .stat{flex:1;background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.22);
-    border-radius:14px;padding:12px 8px;text-align:center}
-  .stat b{display:block;font-size:22px;line-height:1.25;color:var(--accent);
+  .stats{display:flex;gap:8px;margin-top:16px}
+  .stat{flex:1;min-width:0;background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.22);
+    border-radius:14px;padding:12px 4px;text-align:center}
+  .stat b{display:block;font-size:20px;line-height:1.25;color:var(--accent);
     font-variant-numeric:tabular-nums}
-  .stat span{font-size:11px;color:var(--sub)}
+  .stat span{font-size:11px;color:var(--sub);white-space:nowrap}
   .stat-note{text-align:center;color:var(--sub);font-size:10.5px;margin-top:7px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
     padding:20px 22px;margin-bottom:16px}
@@ -87,10 +87,11 @@
       <span>签名 v2/v3 有效</span><span>versionCode 14</span><span>targetSdk 35</span>
     </div>
     <div class="stats">
-      <div class="stat"><b id="stat-total">--</b><span>累计下载</span></div>
-      <div class="stat"><b id="stat-latest">--</b><span>当前版本下载</span></div>
+      <div class="stat"><b id="stat-visits">--</b><span>官网访问量</span></div>
+      <div class="stat"><b id="stat-downloads">--</b><span>官网下载量</span></div>
+      <div class="stat"><b id="stat-updates">--</b><span>软件内更新量</span></div>
     </div>
-    <div id="stat-note" class="stat-note">正在获取实时下载量…</div>
+    <div id="stat-note" class="stat-note">正在获取实时统计…</div>
   </div>
 
   <div class="brandbox">
@@ -159,70 +160,123 @@
 
   <div class="foot">
     非官方项目 · 协议参考 OpenBuds / OpenFreebuds / LibrePods（GPL-3.0）<br>
-    不采集、不上传任何个人数据 · 所有控制均在本地完成 · 下载量来自 GitHub 公开 API 实时统计
+    不采集、不上传任何个人数据 · 所有控制均在本地完成 · 访问/下载/更新量为匿名实时统计
   </div>
 </div>
 <script>
 (function () {
-  var API = 'https://api.github.com/repos/nim661585-bit/WatchBudsController/releases?per_page=100';
+  var BASE = 'https://abacus.jasoncameron.dev';
+  var NS = 'nim661585-bit-watchbuds';
+  var K_VISITS = 'site_visits';
+  var K_DOWNLOADS = 'site_downloads';
+  var K_UPDATES = 'app_updates';
   var btn = document.getElementById('download-btn');
-  var VERSION = (btn && btn.getAttribute('data-version')) || '__VERSION__';
-  var totalEl = document.getElementById('stat-total');
-  var latestEl = document.getElementById('stat-latest');
+  var els = {
+    visits: document.getElementById('stat-visits'),
+    downloads: document.getElementById('stat-downloads'),
+    updates: document.getElementById('stat-updates')
+  };
   var noteEl = document.getElementById('stat-note');
-  var CACHE_KEY = 'wb_dl_stats_v1';
-  var REFRESH_MS = 90000;
+  var CACHE_KEY = 'wb_stats_cache_v2';
+  var VISIT_FLAG = 'wb_visit_counted';
+  var REFRESH_MS = 30000;
   var lastFetch = 0;
+  var shown = { visits: null, downloads: null, updates: null };
 
   function fmt(n) { return Number(n || 0).toLocaleString('zh-CN'); }
 
-  function render(list, stale) {
-    var total = 0, latest = 0;
-    (list || []).forEach(function (r) {
-      var sum = 0;
-      (r.assets || []).forEach(function (a) {
-        if (/\.apk$/i.test(a.name || '')) sum += (a.download_count || 0);
-      });
-      total += sum;
-      if (r.tag_name === 'v' + VERSION || r.tag_name === VERSION) latest = sum;
-    });
-    totalEl.textContent = fmt(total);
-    latestEl.textContent = fmt(latest);
-    var t = new Date();
-    noteEl.textContent = (stale ? '缓存数据 · ' : '实时更新于 ') +
-      t.toLocaleTimeString('zh-CN', { hour12: false }) + ' · 数据源 GitHub API';
+  function setCount(key, n) {
+    shown[key] = Number(n || 0);
+    if (els[key]) els[key].textContent = fmt(shown[key]);
   }
 
-  function load() {
-    var now = Date.now();
-    if (now - lastFetch < 15000) return;
-    lastFetch = now;
-    fetch(API, { headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store' })
+  function saveCache() {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(shown)); } catch (e) {}
+  }
+
+  function loadCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      if (c && typeof c === 'object') {
+        ['visits', 'downloads', 'updates'].forEach(function (k) {
+          if (typeof c[k] === 'number') setCount(k, c[k]);
+        });
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function stamp(stale) {
+    var t = new Date();
+    noteEl.textContent = (stale ? '缓存数据 · ' : '实时更新于 ') +
+      t.toLocaleTimeString('zh-CN', { hour12: false }) + ' · 匿名计数';
+  }
+
+  function getCount(key) {
+    return fetch(BASE + '/get/' + NS + '/' + key, { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return 0;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json().then(function (d) { return Number(d.value || 0); });
+    });
+  }
+
+  function hitCount(key) {
+    return fetch(BASE + '/hit/' + NS + '/' + key, { cache: 'no-store', keepalive: true })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
-      .then(function (list) {
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), list: list })); } catch (e) {}
-        render(list, false);
+      .then(function (d) { return Number(d.value || 0); });
+  }
+
+  function refresh(force) {
+    var now = Date.now();
+    if (!force && now - lastFetch < 10000) return;
+    lastFetch = now;
+    Promise.all([getCount(K_VISITS), getCount(K_DOWNLOADS), getCount(K_UPDATES)])
+      .then(function (vals) {
+        setCount('visits', vals[0]);
+        setCount('downloads', vals[1]);
+        setCount('updates', vals[2]);
+        saveCache();
+        stamp(false);
       })
       .catch(function () {
-        try {
-          var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-          if (c && c.list) { render(c.list, true); return; }
-        } catch (e) {}
-        noteEl.textContent = '下载量暂时获取失败（GitHub API 限流或网络异常），稍后自动重试';
+        if (shown.visits === null && !loadCache()) {
+          noteEl.textContent = '统计暂时获取失败，稍后自动重试';
+        } else {
+          stamp(true);
+        }
       });
+  }
+
+  function countVisit() {
+    var counted = false;
+    try { counted = sessionStorage.getItem(VISIT_FLAG) === '1'; } catch (e) {}
+    if (counted) { refresh(true); return; }
+    hitCount(K_VISITS)
+      .then(function (n) {
+        setCount('visits', n);
+        try { sessionStorage.setItem(VISIT_FLAG, '1'); } catch (e) {}
+        saveCache();
+        refresh(true);
+      })
+      .catch(function () { refresh(true); });
   }
 
   if (btn) {
     btn.addEventListener('click', function () {
-      setTimeout(load, 3000);
+      hitCount(K_DOWNLOADS)
+        .then(function (n) { setCount('downloads', n); saveCache(); })
+        .catch(function () {});
     });
   }
-  load();
-  setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+
+  loadCache();
+  countVisit();
+  setInterval(function () { if (!document.hidden) refresh(true); }, REFRESH_MS);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(false); });
 })();
 </script>
 </body>

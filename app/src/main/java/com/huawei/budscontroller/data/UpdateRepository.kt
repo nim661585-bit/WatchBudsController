@@ -144,6 +144,8 @@ class UpdateRepository(context: Context) {
                     downloadedBytes = target.length(),
                     message = "下载完成，可以安装"
                 )
+                // 匿名上报一次软件内更新完成（不阻塞、失败忽略）
+                scope.launch { StatsCounter.reportAppUpdate() }
             } catch (e: CancellationException) {
                 temp?.delete()
                 throw e

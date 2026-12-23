@@ -52,6 +52,7 @@ fun BudsApp() {
     var gestureTarget by remember { mutableStateOf<Pair<EarSide, GestureType>?>(null) }
     var lanzouShare by remember { mutableStateOf<Pair<String, String>?>(null) }
     var officialSiteOpen by remember { mutableStateOf(false) }
+    var gitHubOpen by remember { mutableStateOf(false) }
 
     fun navigate(route: String) {
         gestureTarget = null
@@ -91,7 +92,8 @@ fun BudsApp() {
                     repo = repo,
                     updateRepo = updateRepo,
                     onOpenLanzou = { url, code -> lanzouShare = url to code },
-                    onOpenOfficialSite = { officialSiteOpen = true }
+                    onOpenOfficialSite = { officialSiteOpen = true },
+                    onOpenGitHub = { gitHubOpen = true }
                 )
                 else -> HomeRoute(repo) { navigate(it) }
             }
@@ -140,6 +142,15 @@ fun BudsApp() {
                 url = url,
                 extractCode = code,
                 onDismiss = { lanzouShare = null }
+            )
+        }
+
+        if (gitHubOpen) {
+            LinkShareDialog(
+                title = "GitHub",
+                url = UpdateRules.GITHUB_REPO_URL,
+                copyLabel = "复制链接",
+                onDismiss = { gitHubOpen = false }
             )
         }
     }
@@ -218,7 +229,8 @@ private fun AboutRoute(
     repo: BudsRepository,
     updateRepo: UpdateRepository,
     onOpenLanzou: (String, String) -> Unit,
-    onOpenOfficialSite: () -> Unit
+    onOpenOfficialSite: () -> Unit,
+    onOpenGitHub: () -> Unit
 ) {
     val state by repo.state.collectAsState()
     val updateState by updateRepo.state.collectAsState()
@@ -234,6 +246,7 @@ private fun AboutRoute(
         onAirPodsDemo = repo::enableAirPodsDemo,
         onDisconnect = repo::disconnect,
         onOpenLanzou = onOpenLanzou,
-        onOpenOfficialSite = onOpenOfficialSite
+        onOpenOfficialSite = onOpenOfficialSite,
+        onOpenGitHub = onOpenGitHub
     )
 }

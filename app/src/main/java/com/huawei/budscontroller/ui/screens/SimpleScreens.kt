@@ -1,9 +1,5 @@
 package com.huawei.budscontroller.ui.screens
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -184,10 +180,10 @@ fun AboutScreen(
     onAirPodsDemo: () -> Unit,
     onDisconnect: () -> Unit,
     onOpenLanzou: (String, String) -> Unit,
-    onOpenOfficialSite: () -> Unit
+    onOpenOfficialSite: () -> Unit,
+    onOpenGitHub: () -> Unit
 ) {
     val ap = state.brand == com.huawei.budscontroller.data.Brand.AirPods
-    val context = LocalContext.current
     val lanzouUrl = updateState.info?.lanzouUrl
         ?.takeIf { UpdateRules.isTrustedLanzouUrl(it) }
         ?: BuildConfig.LANZOU_URL.takeIf { UpdateRules.isTrustedLanzouUrl(it) }
@@ -288,16 +284,7 @@ fun AboutScreen(
         }
         item {
             FastButton(
-                onClick = {
-                    try {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/nim661585-bit/WatchBudsController"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    } catch (_: Exception) {
-                        Toast.makeText(context, "无法打开 GitHub，请访问 github.com/nim661585-bit/WatchBudsController", Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onClick = onOpenGitHub,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
             ) {
                 Text("GitHub")
@@ -331,7 +318,7 @@ fun AboutScreen(
             }
         }
         item {
-            Text("非官方项目 · 协议参考 OpenBuds/OpenFreebuds/LibrePods\nOPPO Watch·466×466圆屏适配 · 不上传数据",
+            Text("非官方项目 · 协议参考 OpenBuds/OpenFreebuds/LibrePods\nOPPO Watch·466×466圆屏适配 · 仅匿名统计更新次数",
                 style = MaterialTheme.typography.labelSmall,
                 color = SubtleText,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))

@@ -20,8 +20,8 @@ android {
         applicationId = "com.huawei.budscontroller"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "5.4.5"
+        versionCode = 23
+        versionName = "5.4.6"
         val lanzouUrl = providers.gradleProperty("LANZOU_URL").getOrElse("")
         val lanzouExtractCode = providers.gradleProperty("LANZOU_EXTRACT_CODE").getOrElse("")
         buildConfigField("String", "LANZOU_URL", "\"${lanzouUrl.replace("\"", "\\\"")}\"")
