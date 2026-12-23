@@ -1,8 +1,10 @@
 {
-  "versionCode": 15,
-  "versionName": "5.2.0",
-  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.2.0.apk",
-  "sha256": "af1a2b1f109f995b57499d76c16b6b597b55f83bb9a2c10f752354271febda19",
+  "versionCode": 16,
+  "versionName": "5.3.0",
+  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.3.0.apk",
+  "sha256": "db5b5456a3b4d7fbe6160171be4c07c3a8d333b3fb5782206e5baaf07f5fc44c",
   "size": 1045183,
-  "releaseNotes": "修复自动发布：自动定位 sdkmanager 并加入 PATH；修复自动发布：直接使用 runner 预装 Android SDK，移除失效的 setup-android 步骤；更新器迁移到 GitHub Pages，并启用 GitHub Actions 永久自动发布（5.2.0）。"
+  "releaseNotes": "完善蓝奏云自动上传：使用稳定文件夹分享链接并同步到 App 与发布页；加入蓝奏云自动上传与 App 内备用下载入口（5.3.0）。",
+  "lanzouUrl": "http://wwbka.iyiy7.com/b01jtnnucj",
+  "lanzouExtractCode": "i23a"
 }
