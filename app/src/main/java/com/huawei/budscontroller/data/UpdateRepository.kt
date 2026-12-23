@@ -1,11 +1,17 @@
 package com.huawei.budscontroller.data
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.huawei.budscontroller.BuildConfig
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +32,15 @@ import java.security.MessageDigest
 
 /** 更新流程状态。 */
 enum class UpdatePhase { Idle, Checking, Available, Downloading, Verifying, Ready, Error }
+
+/** 需要向用户弹出的更新询问。 */
+sealed interface UpdatePrompt {
+    /** 发现新版本，询问是否更新。 */
+    data class Available(val info: UpdateInfo) : UpdatePrompt
+
+    /** 更新包已下载并校验完成，询问是否保存安装包。 */
+    data class DownloadComplete(val info: UpdateInfo) : UpdatePrompt
+}
 
 data class UpdateInfo(
     val versionCode: Int,
@@ -57,8 +72,22 @@ class UpdateRepository(context: Context) {
     private val _state = MutableStateFlow(UpdateUiState())
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
 
+    private val _prompt = MutableStateFlow<UpdatePrompt?>(null)
+    val prompt: StateFlow<UpdatePrompt?> = _prompt.asStateFlow()
+
     private var operation: Job? = null
     private var downloadedApk: File? = null
+
+    /** 弹窗取消/关闭，不改变已检测到的更新状态。 */
+    fun dismissPrompt() {
+        _prompt.value = null
+    }
+
+    /** 用户确认立即更新：关闭询问弹窗并开始下载。 */
+    fun confirmUpdate() {
+        _prompt.value = null
+        downloadUpdate()
+    }
 
     fun checkForUpdate() {
         if (_state.value.phase == UpdatePhase.Checking ||
@@ -84,6 +113,7 @@ class UpdateRepository(context: Context) {
                         totalBytes = info.size,
                         message = "发现新版本 ${info.versionName}"
                     )
+                    _prompt.value = UpdatePrompt.Available(info)
                 }
             } catch (e: Exception) {
                 _state.value = UpdateUiState(
@@ -146,6 +176,8 @@ class UpdateRepository(context: Context) {
                 )
                 // 匿名上报一次软件内更新完成（不阻塞、失败忽略）
                 scope.launch { StatsCounter.reportAppUpdate() }
+                // 下载校验完成后询问用户是否保存安装包
+                _prompt.value = UpdatePrompt.DownloadComplete(info)
             } catch (e: CancellationException) {
                 temp?.delete()
                 throw e
@@ -212,9 +244,75 @@ class UpdateRepository(context: Context) {
         }
     }
 
+    /**
+     * 用户确认保存安装包：把已校验的 APK 复制到「下载/手表耳机控制器」目录，
+     * 完成后调起系统安装器（无安装权限时跳转授权设置）。
+     */
+    fun saveDownloadedPackage() {
+        _prompt.value = null
+        val apk = downloadedApk
+        val info = _state.value.info
+        if (apk == null || !apk.exists() || info == null) {
+            _state.value = _state.value.copy(phase = UpdatePhase.Error, message = "未找到已下载的安装包")
+            return
+        }
+        scope.launch {
+            try {
+                val savedPath = saveApkToDownloads(apk, info)
+                _state.value = _state.value.copy(message = "安装包已保存到：$savedPath")
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(appContext, "安装包已保存到：$savedPath", Toast.LENGTH_LONG).show()
+                    installDownloaded()
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    phase = UpdatePhase.Error,
+                    message = "保存安装包失败：${e.message ?: "存储异常"}"
+                )
+            }
+        }
+    }
+
     fun clearMessage() {
         if (_state.value.phase == UpdatePhase.Error || _state.value.message == "当前已是最新版本") {
             _state.value = _state.value.copy(message = "")
+        }
+    }
+
+    private fun saveApkToDownloads(apk: File, info: UpdateInfo): String {
+        val safeVersion = info.versionName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val fileName = "手表耳机控制器-v$safeVersion.apk"
+        val folderName = "手表耳机控制器"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = appContext.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$folderName")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("无法创建下载文件")
+            try {
+                resolver.openOutputStream(uri)?.use { output ->
+                    apk.inputStream().use { input -> input.copyTo(output) }
+                } ?: throw IOException("无法写入下载文件")
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                return "${Environment.DIRECTORY_DOWNLOADS}/$folderName/$fileName"
+            } catch (e: Exception) {
+                runCatching { resolver.delete(uri, null, null) }
+                throw e
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            val baseDir = appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                ?: appContext.filesDir
+            val dir = File(baseDir, folderName).apply { mkdirs() }
+            val target = File(dir, fileName)
+            apk.copyTo(target, overwrite = true)
+            return target.absolutePath
         }
     }
 

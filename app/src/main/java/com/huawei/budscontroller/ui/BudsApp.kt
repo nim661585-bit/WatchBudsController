@@ -25,6 +25,7 @@ import androidx.wear.compose.material3.Text
 import com.huawei.budscontroller.data.BudsRepository
 import com.huawei.budscontroller.data.EarSide
 import com.huawei.budscontroller.data.GestureType
+import com.huawei.budscontroller.data.UpdatePrompt
 import com.huawei.budscontroller.data.UpdateRepository
 import com.huawei.budscontroller.data.UpdateRules
 import com.huawei.budscontroller.ui.components.FastButton
@@ -37,6 +38,7 @@ import com.huawei.budscontroller.ui.screens.InfoScreen
 import com.huawei.budscontroller.ui.screens.LinkShareDialog
 import com.huawei.budscontroller.ui.screens.NoiseScreen
 import com.huawei.budscontroller.ui.screens.ScanScreen
+import com.huawei.budscontroller.ui.screens.UpdatePromptDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -47,6 +49,7 @@ fun BudsApp() {
     val repo = remember { BudsRepository(context) }
     val updateRepo = remember { UpdateRepository(context) }
     val toast by repo.toast.collectAsState()
+    val updatePrompt by updateRepo.prompt.collectAsState()
     val backStack = remember { mutableStateListOf("home") }
     val current = backStack.last()
     var gestureTarget by remember { mutableStateOf<Pair<EarSide, GestureType>?>(null) }
@@ -68,6 +71,12 @@ fun BudsApp() {
             delay(1800)
             repo.consumeToast()
         }
+    }
+
+    // 进入软件后后台检测更新，有新版本时弹窗询问是否更新
+    LaunchedEffect(Unit) {
+        delay(1200)
+        updateRepo.checkForUpdate()
     }
 
     Box(
@@ -153,8 +162,43 @@ fun BudsApp() {
                 onDismiss = { gitHubOpen = false }
             )
         }
+
+        updatePrompt?.let { prompt ->
+            when (prompt) {
+                is UpdatePrompt.Available -> {
+                    val info = prompt.info
+                    UpdatePromptDialog(
+                        title = "发现新版本",
+                        versionText = "v${info.versionName} · ${formatApkSize(info.size)}",
+                        message = buildString {
+                            append("是否立即下载并更新？")
+                            if (info.releaseNotes.isNotBlank()) {
+                                append("\n").append(info.releaseNotes)
+                            }
+                        },
+                        confirmLabel = "立即更新",
+                        onConfirm = updateRepo::confirmUpdate,
+                        onDismiss = updateRepo::dismissPrompt
+                    )
+                }
+                is UpdatePrompt.DownloadComplete -> {
+                    UpdatePromptDialog(
+                        title = "下载完成",
+                        versionText = "v${prompt.info.versionName} · 已校验",
+                        message = "是否保存安装包到「下载」目录并安装？",
+                        confirmLabel = "保存安装包",
+                        onConfirm = updateRepo::saveDownloadedPackage,
+                        onDismiss = updateRepo::dismissPrompt
+                    )
+                }
+            }
+        }
     }
 }
+
+private fun formatApkSize(bytes: Long): String =
+    if (bytes >= 1024L * 1024L) "%.1f MB".format(bytes / 1024.0 / 1024.0)
+    else "${bytes / 1024L} KB"
 
 @Composable
 private fun HomeRoute(repo: BudsRepository, onNavigate: (String) -> Unit) {

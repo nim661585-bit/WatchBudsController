@@ -174,8 +174,8 @@ jobs:
 
           s = open('site/index.html', encoding='utf-8').read()
           s = re.sub(r'huawei-buds-controller-v[0-9A-Za-z._-]+\.apk', apk, s)
-          s = s.replace('__RELEASE_APK_URL__', html.escape(
-              f'https://github.com/nim661585-bit/WatchBudsController/releases/download/v{ver}/WatchBudsController-v{ver}.apk',
+          s = s.replace('__DIRECT_APK_URL__', html.escape(
+              f'https://nim661585-bit.github.io/WatchBudsController/{apk}',
               quote=True))
           s = s.replace('__VERSION__', ver)
           s = re.sub(r'(<div class="ver">)v[^<·]*', lambda m: m.group(1) + 'v' + ver + ' ', s, count=1)
