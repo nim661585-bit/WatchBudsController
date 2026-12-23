@@ -60,44 +60,9 @@ gradle testDebugUnitTest assembleRelease
 
 生成的未签名 APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，需自行使用 `zipalign` 与 `apksigner` 签名后安装。
 
-## 自动发布（GitHub Actions，永久有效）
+## 本地一键发布脚本（备用）
 
-无需本机、令牌或沙箱环境：只要提升 `app/build.gradle.kts` 中的 `versionCode` / `versionName` 并推送到 `main`，GitHub Actions 就会自动完成发布（工作流：`.github/workflows/release.yml`）：
-
-1. 单元测试、构建 Release APK、`zipalign` + `apksigner` 签名并校验 v2/v3 签名与包内版本号
-2. 根据 `site/index.html` 模板生成本次发布页 `index.html` 与 `update.json`（更新说明取自上次 tag 之后的提交标题）
-3. 部署到 `gh-pages` 分支（GitHub Pages 发布页：<https://nim661585-bit.github.io/WatchBudsController/>）
-4. 创建 GitHub Release（标签 `v<版本>`）并上传 `WatchBudsController-v<版本>.apk`
-5. 回读线上 `update.json` 校验发布页已生效
-
-蓝奏云为可选备用通道：配置 `LANZOU_PHPDISK_INFO`、`LANZOU_YLOGIN` 与 `LANZOU_FOLDER_ID` 后，工作流会在签名完成后自动上传同一 APK，并自动读取分享链接与提取码；发布页、Release 说明、`update.json` 与 App 内更新页都会带出该入口。未配置时自动跳过，不影响 GitHub 发布。`LANZOU_SHARE_URL` / `LANZOU_EXTRACT_CODE` 可作为手动覆盖值，但通常无需设置。
-
-若该版本的标签已存在则自动跳过，避免重复发布。
-
-仓库需配置以下 Actions Secrets（已配置）：
-
-| Secret | 说明 |
-|---|---|
-| `KEYSTORE_BASE64` | 签名密钥库的 Base64（与历史版本相同，保证应用内更新可覆盖安装） |
-| `KEY_ALIAS` / `KS_PASS` / `KEY_PASS` | 密钥别名与密码 |
-| `LANZOU_PHPDISK_INFO` | 蓝奏云登录 Cookie 中的 `phpdisk_info`（可选，配置后自动上传） |
-| `LANZOU_YLOGIN` | 蓝奏云 Cookie 中的 `ylogin` 用户 ID（可选，配置后自动上传） |
-| `LANZOU_FOLDER_ID` | 蓝奏云目标文件夹 ID（可选，配置后自动上传） |
-
-可选 Actions Variables：
-
-| Variable | 说明 |
-|---|---|
-| `LANZOU_SHARE_URL` | 蓝奏云分享链接；配置后发布页、Release 与 App 内显示备用下载按钮 |
-| `LANZOU_EXTRACT_CODE` | 蓝奏云提取码；可留空 |
-
-App 内的蓝奏云入口同时支持从 `update.json` 读取最新分享链接，因此后续更换链接无需重新发版；未配置任何链接时按钮自动隐藏。
-
-`site/` 目录是发布页模板，平时无需改动；应用内更新检查的清单地址为 `https://nim661585-bit.github.io/WatchBudsController/update.json`（定义在 `UpdateRules.kt`）。
-
-### 备用：本地一键发布脚本
-
-`scripts/publish.sh` 保留用于离线或不经 Actions 时手动发布（需要 `GH_TOKEN` 或 `~/.config/watchbuds/github_token`）：
+`scripts/publish.sh` 用于离线手动发布（需要 `GH_TOKEN` 或 `~/.config/watchbuds/github_token`）：
 
 ```bash
 scripts/publish.sh -n "本次更新说明"
@@ -130,7 +95,7 @@ app/src/main/java/com/huawei/budscontroller/
     └── theme/
 app/src/main/cpp/
 └── bluetooth_socket.cpp            # 进程内蓝牙隐藏接口豁免（原生库）
-.github/workflows/release.yml       # 自动发布：测试/构建/签名/发布页/Release
+.github/workflows/release.yml       # 发布工作流
 site/index.html                     # GitHub Pages 发布页模板
 scripts/publish.sh                  # 本地一键发布脚本（备用）
 scripts/upload_lanzou.py            # 蓝奏云自动上传并输出分享链接
