@@ -288,6 +288,23 @@ fun AboutScreen(
                 item { InfoRow("蓝奏云提取码", lanzouExtractCode) }
             }
         }
+        item {
+            FastButton(
+                onClick = {
+                    try {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/nim661585-bit/WatchBudsController"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    } catch (_: Exception) {
+                        Toast.makeText(context, "无法打开 GitHub，请访问 github.com/nim661585-bit/WatchBudsController", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+            ) {
+                Text("GitHub")
+            }
+        }
         item { InfoRow("适配设备", "OPPO Watch X2 Mini") }
         item { InfoRow("品牌", state.brand.label) }
         item { InfoRow("控制协议", if (ap) "AACP over L2CAP" else "MBB over RFCOMM") }
