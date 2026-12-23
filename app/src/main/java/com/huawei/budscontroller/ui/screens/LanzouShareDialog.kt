@@ -31,11 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.huawei.budscontroller.ui.components.FastButton
-import com.huawei.budscontroller.ui.theme.SubtleText
 
 /**
  * 蓝奏云分享弹窗：展示分享文件夹链接与提取码，
  * 提供「前往浏览器复制链接」（复制分享信息并打开系统浏览器）与「取消」。
+ * 布局紧凑，确保在 466×466 圆屏内完整显示且按钮文字不换行。
  */
 @Composable
 fun LanzouShareDialog(
@@ -75,31 +75,25 @@ fun LanzouShareDialog(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 340.dp)
-                .padding(horizontal = 20.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .widthIn(max = 316.dp)
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(22.dp)
+                    shape = RoundedCornerShape(20.dp)
                 )
                 // 消费卡片内的点击，避免穿透到遮罩导致误关
                 .clickable(interactionSource = noOpInteraction, indication = null, onClick = {})
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
                 text = "蓝奏云分享",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "分享文件夹链接",
-                style = MaterialTheme.typography.labelSmall,
-                color = SubtleText,
                 textAlign = TextAlign.Center
             )
             Text(
@@ -121,13 +115,24 @@ fun LanzouShareDialog(
                 onClick = { copyAndOpenBrowser() },
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
             ) {
-                Text("前往浏览器复制链接")
+                Text(
+                    text = "前往浏览器复制链接",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center
+                )
             }
             FastButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("取消")
+                Text(
+                    text = "取消",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
