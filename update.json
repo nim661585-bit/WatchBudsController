@@ -1,10 +1,10 @@
 {
-  "versionCode": 22,
-  "versionName": "5.4.5",
-  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.4.5.apk",
-  "sha256": "907736a8c387f7b198138f8de613aa8889a48e1cdd98965d0474f8568c0783b4",
+  "versionCode": 23,
+  "versionName": "5.4.6",
+  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.4.6.apk",
+  "sha256": "a0629f4c5c25fd6d8df54d76dd08de8c67e743121e7805941b072ae70745f3d9",
   "size": 1061567,
-  "releaseNotes": "弹窗拆分打开浏览器与复制网址两个按钮，官网新增实时下载量统计（5.4.5）。",
+  "releaseNotes": "GitHub 按钮改为链接弹窗，官网新增官网访问量、官网下载量与软件内更新量统计（5.4.6）。",
   "lanzouUrl": "http://wwbka.iyiy7.com/b01jtnnucj",
   "lanzouExtractCode": "i23a"
 }
