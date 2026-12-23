@@ -1,10 +1,10 @@
 {
-  "versionCode": 19,
-  "versionName": "5.4.2",
-  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.4.2.apk",
-  "sha256": "abbd6feb4f488730dd271d050d5f5fc6030aec012ffabe1909dcf431719a8f8e",
+  "versionCode": 20,
+  "versionName": "5.4.3",
+  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.4.3.apk",
+  "sha256": "60fa6921dce8ea198454d31bd1450ce955706ffadf4efa2e8e07dffe5efdec7f",
   "size": 1061567,
-  "releaseNotes": "蓝奏云改为弹窗显示分享链接与提取码，新增前往浏览器复制链接与取消按钮（5.4.2）。",
+  "releaseNotes": "修复蓝奏云弹窗按钮换行与底部取消按钮被圆屏裁切（5.4.3）。",
   "lanzouUrl": "http://wwbka.iyiy7.com/b01jtnnucj",
   "lanzouExtractCode": "i23a"
 }
