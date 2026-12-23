@@ -60,18 +60,6 @@ gradle testDebugUnitTest assembleRelease
 
 生成的未签名 APK 位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，需自行使用 `zipalign` 与 `apksigner` 签名后安装。
 
-## 本地一键发布脚本（备用）
-
-`scripts/publish.sh` 用于离线手动发布（需要 `GH_TOKEN` 或 `~/.config/watchbuds/github_token`）：
-
-```bash
-scripts/publish.sh -n "本次更新说明"
-```
-
-常用参数：`--skip-build` 复用已有构建产物；`--no-upload` 只生成站点文件不推送；`--force` 允许同版本重发；`--notes-file` 从文件读取更新说明。
-
-可用环境变量覆盖默认路径与地址：`ANDROID_HOME`、`BUILD_TOOLS`、`GRADLE`、`KEYSTORE`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS`、`SITE_DIR`、`DELIVER_DIR`、`UPDATE_HOST`、`SHARECODE`。
-
 ## 项目结构
 
 ```
@@ -97,7 +85,6 @@ app/src/main/cpp/
 └── bluetooth_socket.cpp            # 进程内蓝牙隐藏接口豁免（原生库）
 .github/workflows/release.yml       # 发布工作流
 site/index.html                     # GitHub Pages 发布页模板
-scripts/publish.sh                  # 本地一键发布脚本（备用）
 scripts/upload_lanzou.py            # 蓝奏云自动上传并输出分享链接
 ```
 
