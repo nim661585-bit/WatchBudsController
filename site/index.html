@@ -36,6 +36,13 @@
   .btn.secondary:hover{box-shadow:0 12px 30px rgba(32,180,134,.42)}
   .backup-code{text-align:center;color:var(--sub);font-size:12px;margin-top:8px}
   .meta{display:flex;gap:14px;justify-content:center;color:var(--sub);font-size:12px;margin-top:14px;flex-wrap:wrap}
+  .stats{display:flex;gap:10px;margin-top:16px}
+  .stat{flex:1;background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.22);
+    border-radius:14px;padding:12px 8px;text-align:center}
+  .stat b{display:block;font-size:22px;line-height:1.25;color:var(--accent);
+    font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--sub)}
+  .stat-note{text-align:center;color:var(--sub);font-size:10.5px;margin-top:7px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
     padding:20px 22px;margin-bottom:16px}
   .card h2{font-size:15px;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px}
@@ -68,7 +75,7 @@
 
   <div class="hero">
     <p>发布流程验证版本：应用功能与 5.1.6 相同，用于验证一键发布脚本（构建、签名、发布页更新与 GitHub Release 上传）。</p>
-    <a class="btn" href="huawei-buds-controller-v5.1.7.apk" download>
+    <a id="download-btn" class="btn" href="__RELEASE_APK_URL__" data-version="__VERSION__">
       <span>⬇️ 下载 APK</span>
     </a>
     <small style="display:block;text-align:center;color:var(--sub);font-size:11px;margin-top:8px">约 1 MB · 如未自动下载，请长按选择「下载链接」</small>
@@ -79,6 +86,11 @@
     <div class="meta">
       <span>签名 v2/v3 有效</span><span>versionCode 14</span><span>targetSdk 35</span>
     </div>
+    <div class="stats">
+      <div class="stat"><b id="stat-total">--</b><span>累计下载</span></div>
+      <div class="stat"><b id="stat-latest">--</b><span>当前版本下载</span></div>
+    </div>
+    <div id="stat-note" class="stat-note">正在获取实时下载量…</div>
   </div>
 
   <div class="brandbox">
@@ -147,8 +159,71 @@
 
   <div class="foot">
     非官方项目 · 协议参考 OpenBuds / OpenFreebuds / LibrePods（GPL-3.0）<br>
-    不采集、不上传任何数据 · 所有控制均在本地完成
+    不采集、不上传任何个人数据 · 所有控制均在本地完成 · 下载量来自 GitHub 公开 API 实时统计
   </div>
 </div>
+<script>
+(function () {
+  var API = 'https://api.github.com/repos/nim661585-bit/WatchBudsController/releases?per_page=100';
+  var btn = document.getElementById('download-btn');
+  var VERSION = (btn && btn.getAttribute('data-version')) || '__VERSION__';
+  var totalEl = document.getElementById('stat-total');
+  var latestEl = document.getElementById('stat-latest');
+  var noteEl = document.getElementById('stat-note');
+  var CACHE_KEY = 'wb_dl_stats_v1';
+  var REFRESH_MS = 90000;
+  var lastFetch = 0;
+
+  function fmt(n) { return Number(n || 0).toLocaleString('zh-CN'); }
+
+  function render(list, stale) {
+    var total = 0, latest = 0;
+    (list || []).forEach(function (r) {
+      var sum = 0;
+      (r.assets || []).forEach(function (a) {
+        if (/\.apk$/i.test(a.name || '')) sum += (a.download_count || 0);
+      });
+      total += sum;
+      if (r.tag_name === 'v' + VERSION || r.tag_name === VERSION) latest = sum;
+    });
+    totalEl.textContent = fmt(total);
+    latestEl.textContent = fmt(latest);
+    var t = new Date();
+    noteEl.textContent = (stale ? '缓存数据 · ' : '实时更新于 ') +
+      t.toLocaleTimeString('zh-CN', { hour12: false }) + ' · 数据源 GitHub API';
+  }
+
+  function load() {
+    var now = Date.now();
+    if (now - lastFetch < 15000) return;
+    lastFetch = now;
+    fetch(API, { headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (list) {
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), list: list })); } catch (e) {}
+        render(list, false);
+      })
+      .catch(function () {
+        try {
+          var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (c && c.list) { render(c.list, true); return; }
+        } catch (e) {}
+        noteEl.textContent = '下载量暂时获取失败（GitHub API 限流或网络异常），稍后自动重试';
+      });
+  }
+
+  if (btn) {
+    btn.addEventListener('click', function () {
+      setTimeout(load, 3000);
+    });
+  }
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+})();
+</script>
 </body>
 </html>

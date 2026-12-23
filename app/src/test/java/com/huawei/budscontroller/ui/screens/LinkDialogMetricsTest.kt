@@ -13,13 +13,19 @@ class LinkDialogMetricsTest {
 
     @Test
     fun buttonTextFitsOnSingleLine() {
-        val longestLabel = "前往浏览器复制链接" // 9 个汉字，按钮内必须单行完整显示
+        // 并排两个小按钮：最长 5 个汉字「打开浏览器」；「取消」单独占满整行
         for (size in screenSizes) {
             val m = linkDialogMetrics(size)
-            val estimatedTextWidth = longestLabel.length * m.buttonFont
+            val halfLabel = "打开浏览器"
+            val halfTextWidth = halfLabel.length * m.halfButtonFont
             assertTrue(
-                "screen=$size textWidth=$estimatedTextWidth buttonWidth=${m.buttonWidth}",
-                estimatedTextWidth <= m.buttonWidth - 4f
+                "screen=$size textWidth=$halfTextWidth buttonWidth=${m.halfButtonWidth}",
+                halfTextWidth <= m.halfButtonWidth - 8f
+            )
+            val cancelWidth = 2 * m.buttonFont
+            assertTrue(
+                "screen=$size cancelWidth=$cancelWidth buttonWidth=${m.buttonWidth}",
+                cancelWidth <= m.buttonWidth - 8f
             )
         }
     }

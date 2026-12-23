@@ -174,6 +174,10 @@ jobs:
 
           s = open('site/index.html', encoding='utf-8').read()
           s = re.sub(r'huawei-buds-controller-v[0-9A-Za-z._-]+\.apk', apk, s)
+          s = s.replace('__RELEASE_APK_URL__', html.escape(
+              f'https://github.com/nim661585-bit/WatchBudsController/releases/download/v{ver}/WatchBudsController-v{ver}.apk',
+              quote=True))
+          s = s.replace('__VERSION__', ver)
           s = re.sub(r'(<div class="ver">)v[^<·]*', lambda m: m.group(1) + 'v' + ver + ' ', s, count=1)
           s = re.sub(r'versionCode\s+\d+', 'versionCode ' + code, s)
           safe = html.escape(notes)
@@ -189,6 +193,9 @@ jobs:
                   s = re.sub(r'\s*<p id="lanzou-code" class="backup-code">.*?</p>', '', s, count=1, flags=re.S)
           else:
               s = re.sub(r'\s*<a id="lanzou-backup".*?</a>\s*<p id="lanzou-code" class="backup-code">.*?</p>', '', s, count=1, flags=re.S)
+          leftovers = re.findall(r'__[A-Z0-9_]+__', s)
+          if leftovers:
+              raise SystemExit('site template placeholders not replaced: ' + ', '.join(sorted(set(leftovers))))
           open('site-out/index.html', 'w', encoding='utf-8').write(s)
 
           body = '版本 ' + ver + '（versionCode ' + code + '）\n\n' + '\n'.join('- ' + i for i in items) + '\n'

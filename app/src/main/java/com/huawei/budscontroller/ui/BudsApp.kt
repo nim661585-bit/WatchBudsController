@@ -130,7 +130,6 @@ fun BudsApp() {
             LinkShareDialog(
                 title = "官网",
                 url = UpdateRules.OFFICIAL_SITE_URL,
-                confirmText = "打开浏览器复制网址",
                 onDismiss = { officialSiteOpen = false }
             )
         }
@@ -139,7 +138,6 @@ fun BudsApp() {
             LinkShareDialog(
                 title = "蓝奏云分享",
                 url = url,
-                confirmText = "前往浏览器复制链接",
                 extractCode = code,
                 onDismiss = { lanzouShare = null }
             )

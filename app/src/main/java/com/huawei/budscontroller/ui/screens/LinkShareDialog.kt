@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -55,6 +56,9 @@ internal data class LinkDialogMetrics(
 ) {
     val cardWidth: Float get() = buttonWidth + cardPaddingH * 2f
     val radius: Float get() = screenDp / 2f
+    /** 「打开浏览器」「复制网址」并排两个小按钮，均分按钮区宽度。 */
+    val halfButtonWidth: Float get() = (buttonWidth - itemSpacing) / 2f
+    val halfButtonFont: Float get() = screenDp * 0.044f
 
     /** 估算弹窗内容总高度（最坏情况按 urlLines 行网址计算）。 */
     fun estimatedContentHeight(urlLines: Int, hasCode: Boolean): Float {
@@ -93,7 +97,7 @@ internal fun linkDialogMetrics(screenDp: Float): LinkDialogMetrics {
 
 /**
  * 通用分享链接弹窗：展示标题、完整网址（可选提取码），
- * 提供「复制并打开浏览器」主按钮与「取消」按钮。
+ * 提供「打开浏览器」「复制网址」两个独立按钮与「取消」按钮。
  *
  * 所有尺寸按圆屏实际边长等比计算、字号抵消系统字体缩放，
  * 并且允许长网址换行完整显示，确保在任意密度/分辨率的圆屏上都完整显示、不被裁切。
@@ -102,7 +106,6 @@ internal fun linkDialogMetrics(screenDp: Float): LinkDialogMetrics {
 fun LinkShareDialog(
     title: String,
     url: String,
-    confirmText: String,
     onDismiss: () -> Unit,
     extractCode: String = ""
 ) {
@@ -112,8 +115,8 @@ fun LinkShareDialog(
 
     fun fontSp(dpValue: Float): TextUnit = (dpValue / fontScale).sp
 
-    fun copyAndOpenBrowser() {
-        val hasCode = extractCode.isNotBlank()
+    val hasCode = extractCode.isNotBlank()
+    fun copyUrlToClipboard() {
         val shareText = if (hasCode) "$url 提取码：$extractCode" else url
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText(title, shareText))
@@ -122,19 +125,21 @@ fun LinkShareDialog(
             if (hasCode) "已复制分享链接和提取码" else "已复制网址",
             Toast.LENGTH_SHORT
         ).show()
+    }
+    fun openInBrowser() {
         try {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(url))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
+            onDismiss()
         } catch (_: Exception) {
             Toast.makeText(
                 context,
-                if (hasCode) "未找到浏览器，分享信息已复制到剪贴板" else "未找到浏览器，网址已复制到剪贴板",
+                "未找到浏览器，请先点击「复制网址」",
                 Toast.LENGTH_LONG
             ).show()
         }
-        onDismiss()
     }
 
     BoxWithConstraints(
@@ -215,13 +220,25 @@ fun LinkShareDialog(
                     softWrap = false
                 )
             }
-            LinkDialogButton(
-                text = confirmText,
-                widthDp = buttonWidth,
-                heightDp = buttonHeight,
-                fontSizeDp = buttonFont,
-                onClick = { copyAndOpenBrowser() }
-            )
+            Row(
+                modifier = Modifier.width(buttonWidth.dp),
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing.dp)
+            ) {
+                LinkDialogButton(
+                    text = "打开浏览器",
+                    widthDp = metrics.halfButtonWidth,
+                    heightDp = buttonHeight,
+                    fontSizeDp = metrics.halfButtonFont,
+                    onClick = { openInBrowser() }
+                )
+                LinkDialogButton(
+                    text = "复制网址",
+                    widthDp = metrics.halfButtonWidth,
+                    heightDp = buttonHeight,
+                    fontSizeDp = metrics.halfButtonFont,
+                    onClick = { copyUrlToClipboard() }
+                )
+            }
             LinkDialogButton(
                 text = "取消",
                 widthDp = buttonWidth,
