@@ -1,10 +1,10 @@
 {
-  "versionCode": 18,
-  "versionName": "5.4.1",
-  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.4.1.apk",
-  "sha256": "7456027f7756f5efa9c89028c4e04984994da41d60e7d4c238a19a1ff783a50a",
-  "size": 1079599,
-  "releaseNotes": "蓝奏云按钮自动填入提取码并移除设置页提取码显示（5.4.1）。",
+  "versionCode": 19,
+  "versionName": "5.4.2",
+  "downloadUrl": "https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.4.2.apk",
+  "sha256": "abbd6feb4f488730dd271d050d5f5fc6030aec012ffabe1909dcf431719a8f8e",
+  "size": 1061567,
+  "releaseNotes": "蓝奏云改为弹窗显示分享链接与提取码，新增前往浏览器复制链接与取消按钮（5.4.2）。",
   "lanzouUrl": "http://wwbka.iyiy7.com/b01jtnnucj",
   "lanzouExtractCode": "i23a"
 }
