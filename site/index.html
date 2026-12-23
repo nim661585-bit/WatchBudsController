@@ -36,12 +36,13 @@
   .btn.secondary:hover{box-shadow:0 12px 30px rgba(32,180,134,.42)}
   .backup-code{text-align:center;color:var(--sub);font-size:12px;margin-top:8px}
   .meta{display:flex;gap:14px;justify-content:center;color:var(--sub);font-size:12px;margin-top:14px;flex-wrap:wrap}
-  .stats{display:flex;gap:8px;margin-top:16px}
-  .stat{flex:1;min-width:0;background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.22);
-    border-radius:14px;padding:12px 4px;text-align:center}
-  .stat b{display:block;font-size:20px;line-height:1.25;color:var(--accent);
-    font-variant-numeric:tabular-nums}
-  .stat span{font-size:11px;color:var(--sub);white-space:nowrap}
+  .stats{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+  .stat{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.22);
+    border-radius:12px;padding:11px 16px;text-align:left}
+  .stat b{order:2;font-size:20px;line-height:1.2;color:var(--accent);
+    font-variant-numeric:tabular-nums;flex-shrink:0}
+  .stat span{font-size:12.5px;color:var(--sub);white-space:nowrap;letter-spacing:.3px}
   .stat-note{text-align:center;color:var(--sub);font-size:10.5px;margin-top:7px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
     padding:20px 22px;margin-bottom:16px}
