@@ -30,6 +30,15 @@ class UpdateRulesTest {
     }
 
     @Test
+    fun lanzouUrlMustUseHttpsAndOfficialDomain() {
+        assertTrue(UpdateRules.isTrustedLanzouUrl("https://www.lanzou.com/i1234567"))
+        assertTrue(UpdateRules.isTrustedLanzouUrl("https://wws.lanzoux.com/i1234567"))
+        assertFalse(UpdateRules.isTrustedLanzouUrl("http://www.lanzou.com/i1234567"))
+        assertFalse(UpdateRules.isTrustedLanzouUrl("https://lanzou.com.example.com/i1234567"))
+        assertFalse(UpdateRules.isTrustedLanzouUrl("https://example.com/i1234567"))
+    }
+
+    @Test
     fun manifestUrlPointsToGitHubPagesSite() {
         assertEquals(
             "https://${UpdateRules.DOWNLOAD_HOST}${UpdateRules.DOWNLOAD_BASE_PATH}/update.json",

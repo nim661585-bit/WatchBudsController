@@ -22,6 +22,22 @@ object UpdateRules {
         false
     }
 
+    /** 蓝奏云入口只用于打开浏览器，不参与应用内下载，因此按官方域名白名单校验。 */
+    fun isTrustedLanzouUrl(value: String): Boolean = try {
+        val uri = URI(value)
+        val host = uri.host?.lowercase() ?: return false
+        uri.scheme.equals("https", ignoreCase = true) && LANZOU_HOSTS.any { suffix ->
+            host == suffix || host.endsWith(".$suffix")
+        }
+    } catch (_: Exception) {
+        false
+    }
+
+    private val LANZOU_HOSTS = listOf(
+        "lanzou.com", "lanzoux.com", "lanpv.com", "lanzoui.com",
+        "lanzouj.com", "woozooo.com"
+    )
+
     fun progressPercent(downloadedBytes: Long, totalBytes: Long): Int =
         if (totalBytes <= 0) 0
         else (downloadedBytes * 100.0 / totalBytes).roundToInt().coerceIn(0, 100)

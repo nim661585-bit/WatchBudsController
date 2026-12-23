@@ -25,6 +25,10 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      LANZOU_PHPDISK_INFO: ${{ secrets.LANZOU_PHPDISK_INFO }}
+      LANZOU_FOLDER_ID: ${{ secrets.LANZOU_FOLDER_ID }}
+      LANZOU_SHARE_URL: ${{ vars.LANZOU_SHARE_URL }}
+      LANZOU_EXTRACT_CODE: ${{ vars.LANZOU_EXTRACT_CODE }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -114,6 +118,15 @@ jobs:
           rm -f "$RUNNER_TEMP/release.keystore"
           echo "APK signed: $out"
 
+      - name: Upload APK to Lanzou Cloud (optional)
+        if: env.LANZOU_PHPDISK_INFO != '' && env.LANZOU_FOLDER_ID != ''
+        uses: 1299172402/lanzou-release@d1666cb65fae659314f9b43c290ea4e426da6f69
+        with:
+          phpdisk_info: ${{ env.LANZOU_PHPDISK_INFO }}
+          folder_id: ${{ env.LANZOU_FOLDER_ID }}
+          file_path: ${{ env.APK_PATH }}
+          file_name: ${{ env.APK_NAME }}
+
       - name: Generate site files (index.html, update.json) and release notes
         if: steps.meta.outputs.skip != 'true'
         env:
@@ -139,16 +152,23 @@ jobs:
           sha = hashlib.sha256(open(apk_path, 'rb').read()).hexdigest()
           size = os.path.getsize(apk_path)
 
+          lanzou_url = os.environ.get('LANZOU_SHARE_URL', '').strip()
+          lanzou_code = os.environ.get('LANZOU_EXTRACT_CODE', '').strip()
           os.makedirs('site-out', exist_ok=True)
+          manifest = {
+              'versionCode': int(code),
+              'versionName': ver,
+              'downloadUrl': 'https://nim661585-bit.github.io/WatchBudsController/' + apk,
+              'sha256': sha,
+              'size': size,
+              'releaseNotes': notes,
+          }
+          if lanzou_url:
+              manifest['lanzouUrl'] = lanzou_url
+          if lanzou_code:
+              manifest['lanzouExtractCode'] = lanzou_code
           with open('site-out/update.json', 'w', encoding='utf-8') as f:
-              json.dump({
-                  'versionCode': int(code),
-                  'versionName': ver,
-                  'downloadUrl': 'https://nim661585-bit.github.io/WatchBudsController/' + apk,
-                  'sha256': sha,
-                  'size': size,
-                  'releaseNotes': notes,
-              }, f, ensure_ascii=False, indent=2)
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
               f.write('\n')
 
           s = open('site/index.html', encoding='utf-8').read()
@@ -160,9 +180,21 @@ jobs:
           lis = '\n'.join('      <li>' + html.escape(i) + '</li>' for i in items)
           s = re.sub(r'(<h2>本次新增</h2>\s*)<ul>.*?</ul>',
                      lambda m: m.group(1) + '<ul>\n' + lis + '\n    </ul>', s, count=1, flags=re.S)
+          if lanzou_url:
+              s = s.replace('__LANZOU_URL__', html.escape(lanzou_url, quote=True))
+              if lanzou_code:
+                  s = s.replace('__LANZOU_CODE__', html.escape(lanzou_code))
+              else:
+                  s = re.sub(r'\s*<p id="lanzou-code" class="backup-code">.*?</p>', '', s, count=1, flags=re.S)
+          else:
+              s = re.sub(r'\s*<a id="lanzou-backup".*?</a>\s*<p id="lanzou-code" class="backup-code">.*?</p>', '', s, count=1, flags=re.S)
           open('site-out/index.html', 'w', encoding='utf-8').write(s)
 
           body = '版本 ' + ver + '（versionCode ' + code + '）\n\n' + '\n'.join('- ' + i for i in items) + '\n'
+          if lanzou_url:
+              body += '\n蓝奏云备用下载：' + lanzou_url + '\n'
+              if lanzou_code:
+                  body += '提取码：' + lanzou_code + '\n'
           open(os.path.join(tmp, 'release-body.md'), 'w', encoding='utf-8').write(body)
           print('site generated:', apk, size, sha)
           PY

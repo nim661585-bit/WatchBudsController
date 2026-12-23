@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.huawei.budscontroller.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +33,9 @@ data class UpdateInfo(
     val downloadUrl: String,
     val sha256: String,
     val size: Long,
-    val releaseNotes: String
+    val releaseNotes: String,
+    val lanzouUrl: String = "",
+    val lanzouExtractCode: String = ""
 )
 
 data class UpdateUiState(
@@ -238,6 +241,9 @@ class UpdateRepository(context: Context) {
             val sha256 = json.getString("sha256")
             val size = json.getLong("size")
             val notes = json.optString("releaseNotes", "")
+            val lanzouUrl = json.optString("lanzouUrl", BuildConfig.LANZOU_URL)
+            val lanzouExtractCode = json.optString("lanzouExtractCode", BuildConfig.LANZOU_EXTRACT_CODE)
+            require(lanzouUrl.isBlank() || UpdateRules.isTrustedLanzouUrl(lanzouUrl)) { "蓝奏云地址不受信任" }
 
             require(versionCode > 0) { "版本号无效" }
             require(versionName.isNotBlank()) { "版本名无效" }
@@ -245,7 +251,7 @@ class UpdateRepository(context: Context) {
             require(UpdateRules.isValidSha256(sha256)) { "SHA-256 校验值无效" }
             require(size > 0) { "安装包大小无效" }
 
-            UpdateInfo(versionCode, versionName, downloadUrl, sha256, size, notes)
+            UpdateInfo(versionCode, versionName, downloadUrl, sha256, size, notes, lanzouUrl, lanzouExtractCode)
         } finally {
             connection.disconnect()
         }

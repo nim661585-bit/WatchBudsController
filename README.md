@@ -4,7 +4,7 @@
 
 - 应用名称：手表耳机控制器
 - 包名：`com.huawei.budscontroller`
-- 当前版本：5.2.0（versionCode 15）
+- 当前版本：5.3.0（versionCode 16）
 - 最低系统：Android 8.0（API 26），目标 SDK 35
 - 适配：Wear OS 圆形表盘（OPPO Watch X2 Mini 等 466×466 圆屏设备）
 
@@ -36,7 +36,8 @@
 可直接下载已签名 APK：
 
 - 下载页：<https://nim661585-bit.github.io/WatchBudsController/>
-- 最新 APK：<https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.2.0.apk>
+- 最新 APK：<https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.3.0.apk>
+- 蓝奏云备用下载：发布页顶部按钮（配置 `LANZOU_SHARE_URL` 后自动显示）
 
 > 仓库仅包含源码，不包含签名密钥与构建产物。
 
@@ -69,6 +70,8 @@ gradle testDebugUnitTest assembleRelease
 4. 创建 GitHub Release（标签 `v<版本>`）并上传 `WatchBudsController-v<版本>.apk`
 5. 回读线上 `update.json` 校验发布页已生效
 
+蓝奏云为可选备用通道：配置 `LANZOU_PHPDISK_INFO` 与 `LANZOU_FOLDER_ID` 后，工作流会在签名完成后自动上传同一 APK；配置 `LANZOU_SHARE_URL` 与 `LANZOU_EXTRACT_CODE` 后，发布页会显示“蓝奏云备用下载”按钮，Release 说明与 App 内更新页也会自动带出该入口。未配置时自动跳过，不影响 GitHub 发布。
+
 若该版本的标签已存在则自动跳过，避免重复发布。
 
 仓库需配置以下 Actions Secrets（已配置）：
@@ -77,6 +80,17 @@ gradle testDebugUnitTest assembleRelease
 |---|---|
 | `KEYSTORE_BASE64` | 签名密钥库的 Base64（与历史版本相同，保证应用内更新可覆盖安装） |
 | `KEY_ALIAS` / `KS_PASS` / `KEY_PASS` | 密钥别名与密码 |
+| `LANZOU_PHPDISK_INFO` | 蓝奏云登录 Cookie 中的 `phpdisk_info`（可选，配置后自动上传） |
+| `LANZOU_FOLDER_ID` | 蓝奏云目标文件夹 ID（可选，配置后自动上传） |
+
+可选 Actions Variables：
+
+| Variable | 说明 |
+|---|---|
+| `LANZOU_SHARE_URL` | 蓝奏云分享链接；配置后发布页、Release 与 App 内显示备用下载按钮 |
+| `LANZOU_EXTRACT_CODE` | 蓝奏云提取码；可留空 |
+
+App 内的蓝奏云入口同时支持从 `update.json` 读取最新分享链接，因此后续更换链接无需重新发版；未配置任何链接时按钮自动隐藏。
 
 `site/` 目录是发布页模板，平时无需改动；应用内更新检查的清单地址为 `https://nim661585-bit.github.io/WatchBudsController/update.json`（定义在 `UpdateRules.kt`）。
 

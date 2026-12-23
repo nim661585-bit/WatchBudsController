@@ -1,5 +1,9 @@
 package com.huawei.budscontroller.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +18,7 @@ import com.huawei.budscontroller.data.BudsState
 import com.huawei.budscontroller.data.ConnectionState
 import com.huawei.budscontroller.data.ScannedDevice
 import com.huawei.budscontroller.data.UpdatePhase
+import com.huawei.budscontroller.data.UpdateRules
 import com.huawei.budscontroller.data.UpdateUiState
 import com.huawei.budscontroller.ui.components.FastButton
 import com.huawei.budscontroller.ui.components.SmoothWearList
@@ -180,6 +185,14 @@ fun AboutScreen(
     onDisconnect: () -> Unit
 ) {
     val ap = state.brand == com.huawei.budscontroller.data.Brand.AirPods
+    val context = LocalContext.current
+    val lanzouUrl = updateState.info?.lanzouUrl
+        ?.takeIf { UpdateRules.isTrustedLanzouUrl(it) }
+        ?: BuildConfig.LANZOU_URL.takeIf { UpdateRules.isTrustedLanzouUrl(it) }
+        .orEmpty()
+    val lanzouExtractCode = updateState.info?.lanzouExtractCode
+        ?.takeIf { it.isNotBlank() }
+        ?: BuildConfig.LANZOU_EXTRACT_CODE
     SmoothWearList {
         item {
             screenTitle("设置")
@@ -251,6 +264,28 @@ fun AboutScreen(
                         Text("检查更新")
                     }
                 }
+            }
+        }
+        if (lanzouUrl.isNotBlank()) {
+            item {
+                FastButton(
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(lanzouUrl))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "无法打开蓝奏云，请复制链接到浏览器", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                ) {
+                    Text("蓝奏云备用下载")
+                }
+            }
+            if (lanzouExtractCode.isNotBlank()) {
+                item { InfoRow("蓝奏云提取码", lanzouExtractCode) }
             }
         }
         item { InfoRow("适配设备", "OPPO Watch X2 Mini") }
