@@ -37,7 +37,7 @@
 
 - 下载页：<https://nim661585-bit.github.io/WatchBudsController/>
 - 最新 APK：<https://nim661585-bit.github.io/WatchBudsController/huawei-buds-controller-v5.3.0.apk>
-- 蓝奏云备用下载：发布页顶部按钮（配置 `LANZOU_SHARE_URL` 后自动显示）
+- 蓝奏云备用下载：<http://wwbka.iyiy7.com/b01jtnnucj>（提取码：`i23a`，文件夹内为各版本 APK）
 
 > 仓库仅包含源码，不包含签名密钥与构建产物。
 
@@ -70,7 +70,7 @@ gradle testDebugUnitTest assembleRelease
 4. 创建 GitHub Release（标签 `v<版本>`）并上传 `WatchBudsController-v<版本>.apk`
 5. 回读线上 `update.json` 校验发布页已生效
 
-蓝奏云为可选备用通道：配置 `LANZOU_PHPDISK_INFO` 与 `LANZOU_FOLDER_ID` 后，工作流会在签名完成后自动上传同一 APK；配置 `LANZOU_SHARE_URL` 与 `LANZOU_EXTRACT_CODE` 后，发布页会显示“蓝奏云备用下载”按钮，Release 说明与 App 内更新页也会自动带出该入口。未配置时自动跳过，不影响 GitHub 发布。
+蓝奏云为可选备用通道：配置 `LANZOU_PHPDISK_INFO`、`LANZOU_YLOGIN` 与 `LANZOU_FOLDER_ID` 后，工作流会在签名完成后自动上传同一 APK，并自动读取分享链接与提取码；发布页、Release 说明、`update.json` 与 App 内更新页都会带出该入口。未配置时自动跳过，不影响 GitHub 发布。`LANZOU_SHARE_URL` / `LANZOU_EXTRACT_CODE` 可作为手动覆盖值，但通常无需设置。
 
 若该版本的标签已存在则自动跳过，避免重复发布。
 
@@ -81,6 +81,7 @@ gradle testDebugUnitTest assembleRelease
 | `KEYSTORE_BASE64` | 签名密钥库的 Base64（与历史版本相同，保证应用内更新可覆盖安装） |
 | `KEY_ALIAS` / `KS_PASS` / `KEY_PASS` | 密钥别名与密码 |
 | `LANZOU_PHPDISK_INFO` | 蓝奏云登录 Cookie 中的 `phpdisk_info`（可选，配置后自动上传） |
+| `LANZOU_YLOGIN` | 蓝奏云 Cookie 中的 `ylogin` 用户 ID（可选，配置后自动上传） |
 | `LANZOU_FOLDER_ID` | 蓝奏云目标文件夹 ID（可选，配置后自动上传） |
 
 可选 Actions Variables：
@@ -132,6 +133,7 @@ app/src/main/cpp/
 .github/workflows/release.yml       # 自动发布：测试/构建/签名/发布页/Release
 site/index.html                     # GitHub Pages 发布页模板
 scripts/publish.sh                  # 本地一键发布脚本（备用）
+scripts/upload_lanzou.py            # 蓝奏云自动上传并输出分享链接
 ```
 
 ## 说明与声明

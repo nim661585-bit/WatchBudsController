@@ -10,6 +10,7 @@ on:
       - 'settings.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/release.yml'
+      - 'scripts/upload_lanzou.py'
   workflow_dispatch:
 
 permissions:
@@ -26,6 +27,7 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       LANZOU_PHPDISK_INFO: ${{ secrets.LANZOU_PHPDISK_INFO }}
+      LANZOU_YLOGIN: ${{ secrets.LANZOU_YLOGIN }}
       LANZOU_FOLDER_ID: ${{ secrets.LANZOU_FOLDER_ID }}
       LANZOU_SHARE_URL: ${{ vars.LANZOU_SHARE_URL }}
       LANZOU_EXTRACT_CODE: ${{ vars.LANZOU_EXTRACT_CODE }}
@@ -119,13 +121,12 @@ jobs:
           echo "APK signed: $out"
 
       - name: Upload APK to Lanzou Cloud (optional)
+        id: lanzou
         if: env.LANZOU_PHPDISK_INFO != '' && env.LANZOU_FOLDER_ID != ''
-        uses: 1299172402/lanzou-release@d1666cb65fae659314f9b43c290ea4e426da6f69
-        with:
-          phpdisk_info: ${{ env.LANZOU_PHPDISK_INFO }}
-          folder_id: ${{ env.LANZOU_FOLDER_ID }}
-          file_path: ${{ env.APK_PATH }}
-          file_name: ${{ env.APK_NAME }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet lanzou-api
+          python3 scripts/upload_lanzou.py "$APK_PATH" "$APK_NAME" "$LANZOU_FOLDER_ID"
 
       - name: Generate site files (index.html, update.json) and release notes
         if: steps.meta.outputs.skip != 'true'

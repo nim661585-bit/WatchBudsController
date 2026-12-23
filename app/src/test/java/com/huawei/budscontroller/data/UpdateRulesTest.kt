@@ -33,7 +33,9 @@ class UpdateRulesTest {
     fun lanzouUrlMustUseHttpsAndOfficialDomain() {
         assertTrue(UpdateRules.isTrustedLanzouUrl("https://www.lanzou.com/i1234567"))
         assertTrue(UpdateRules.isTrustedLanzouUrl("https://wws.lanzoux.com/i1234567"))
+        assertTrue(UpdateRules.isTrustedLanzouUrl("http://wwbka.iyiy7.com/i1234567"))
         assertFalse(UpdateRules.isTrustedLanzouUrl("http://www.lanzou.com/i1234567"))
+        assertFalse(UpdateRules.isTrustedLanzouUrl("http://iyiy7.com.example.com/i1234567"))
         assertFalse(UpdateRules.isTrustedLanzouUrl("https://lanzou.com.example.com/i1234567"))
         assertFalse(UpdateRules.isTrustedLanzouUrl("https://example.com/i1234567"))
     }

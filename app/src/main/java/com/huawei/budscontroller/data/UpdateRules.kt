@@ -26,16 +26,18 @@ object UpdateRules {
     fun isTrustedLanzouUrl(value: String): Boolean = try {
         val uri = URI(value)
         val host = uri.host?.lowercase() ?: return false
-        uri.scheme.equals("https", ignoreCase = true) && LANZOU_HOSTS.any { suffix ->
-            host == suffix || host.endsWith(".$suffix")
-        }
+        val trustedHost = LANZOU_HOSTS.any { suffix -> host == suffix || host.endsWith(".$suffix") }
+        val https = uri.scheme.equals("https", ignoreCase = true)
+        val legacyCustomDomain = uri.scheme.equals("http", ignoreCase = true) &&
+            (host == "iyiy7.com" || host.endsWith(".iyiy7.com"))
+        trustedHost && (https || legacyCustomDomain)
     } catch (_: Exception) {
         false
     }
 
     private val LANZOU_HOSTS = listOf(
         "lanzou.com", "lanzoux.com", "lanpv.com", "lanzoui.com",
-        "lanzouj.com", "woozooo.com"
+        "lanzouj.com", "woozooo.com", "iyiy7.com"
     )
 
     fun progressPercent(downloadedBytes: Long, totalBytes: Long): Int =
